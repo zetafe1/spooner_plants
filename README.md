@@ -18,6 +18,7 @@ RedM Bush Ymap PropInstance Tutorial :
 
 # Plants export notes (RedM)
 - Exports a `PropInstanceList` per archetype (ymap flags 0, contentFlags 1088), never `CEntityDef`
+- List values (lodDist, InstanceLodDist, flags, ScaleRange) follow vanilla lists of the same plant kind (tree, sapling, bush, crop, rock, debris, weed), picked from the archetype name; edit them in `config.lua` (`Config.PlantLists`, `Config.PlantKindPatterns`). Unknown archetypes use the bush values and are printed in F8
 - Lists are split every 2,000 instances (vanilla RDR2 lists hold at most 2,047)
 - Only objects are exported (peds, vehicles and pickups are skipped)
 - Instances have no collision of their own: give the ymap its own world collision (.ybn) if players must collide with them

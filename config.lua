@@ -136,3 +136,46 @@ Config.CleanUpOnStop = true
 
 -- Draw distance for entity handles
 Config.EntityHandleDrawDistance = 20.0
+
+-- Plants export (RedM PropInstanceList): list values per plant kind.
+-- Source: vanilla RDR2 PropInstanceLists (YourMAPS botany study 2026-11-25, 28,750 lists read from the game files).
+-- lodDist / InstanceLodDist = median of the vanilla lists of that kind; flags = most common value of that kind;
+-- scaleRange = most common value among vanilla lists whose instances keep unit scale (like this export, RcpScale 1).
+-- The kind is picked from the archetype name with Config.PlantKindPatterns (first match wins).
+-- Archetypes that match no pattern use Config.PlantDefaultKind and are listed in the client console (F8).
+Config.PlantLists = {
+	-- p_tree_ / rdr2_tree_: 9,620 lists, flags 0 on 5,098, unit-scale ScaleRange [1,1,1,1] on 246
+	tree    = {lodDist = 660, instanceLodDist = 600, flags = 0,         scaleRange = {1.0, 1.0, 1.0, 1.0}},
+	-- p_sap_ / p_tree_*_sap: 2,337 lists, flags 0x15180000 on 2,101, unit-scale ScaleRange [0.5,1.25,..] on 165
+	sapling = {lodDist = 450, instanceLodDist = 200, flags = 353894400, scaleRange = {0.5, 1.25, 0.5, 0.5}},
+	-- rdr_bush_ / rdr2_bush_: 5,969 lists, flags 0x15180000 on 5,340, unit-scale ScaleRange [0.75,1.2,..] on 115
+	bush    = {lodDist = 380, instanceLodDist = 200, flags = 353894400, scaleRange = {0.75, 1.2, 0.75, 0.75}},
+	-- crp_: 193 lists, flags 0x00180000 on 98, unit-scale ScaleRange [1,1,1,1] on 37
+	crop    = {lodDist = 605, instanceLodDist = 550, flags = 1572864,   scaleRange = {1.0, 1.0, 1.0, 1.0}},
+	-- <region>_rock_*: 9,715 lists, flags 0x15040000 on 2,857, unit-scale ScaleRange [0.35,1.5,..] on 916
+	rock    = {lodDist = 370, instanceLodDist = 150, flags = 352583680, scaleRange = {0.35, 1.5, 0.35, 0.35}},
+	-- rdr_debris_: 456 lists, flags 0x15180000 on 275, unit-scale ScaleRange [0.5,1.5,..] on 33
+	debris  = {lodDist = 148, instanceLodDist = 75,  flags = 353894400, scaleRange = {0.5, 1.5, 0.5, 0.5}},
+	-- rdr_weed_ / rdr_grass_ / rdr_flw_ placed as props (_sim): 438 lists, flags 0x15180000 on 322,
+	-- unit-scale ScaleRange [1,1,1,1] on 62 (real grass fields are GrassInstanceList: not made by this export)
+	weed    = {lodDist = 210, instanceLodDist = 150, flags = 353894400, scaleRange = {1.0, 1.0, 1.0, 1.0}},
+}
+
+-- Lua patterns matched against the lower-case archetype name, in order
+Config.PlantKindPatterns = {
+	{"^p_sap_", "sapling"},
+	{"^p_tree_.*_sap", "sapling"},
+	{"^p_tree_", "tree"},
+	{"^rdr2_tree_", "tree"},
+	{"^rdr_bush_", "bush"},
+	{"^rdr2_bush_", "bush"},
+	{"^crp_", "crop"},
+	{"^rdr_debris_", "debris"},
+	{"^rdr_weed_", "weed"},
+	{"^rdr_grass_", "weed"},
+	{"^rdr_flw_", "weed"},
+	{"_rock", "rock"},
+}
+
+-- Kind used for archetypes that match no pattern
+Config.PlantDefaultKind = "bush"

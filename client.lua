@@ -1827,8 +1827,23 @@ end
 -- Vanilla RDR2 PropInstanceLists hold at most 2,047 instances; bigger sets are split into more lists
 local MaxInstancesPerPropList = 2000
 
+local function GetPlantKind(archetypeName, unknown)
+    local name = string.lower(archetypeName)
+
+    for _, entry in ipairs(Config.PlantKindPatterns) do
+        if string.find(name, entry[1]) and Config.PlantLists[entry[2]] then
+            return entry[2]
+        end
+    end
+
+    unknown[archetypeName] = true
+
+    return Config.PlantDefaultKind
+end
+
 function ConvertDatabaseToPlants(database)
     local minX, maxX, minY, maxY, minZ, maxZ
+    local unknownArchetypes = {}
 
     local archetypeGroups = {}
     local currentGroup = {}
@@ -1849,17 +1864,22 @@ function ConvertDatabaseToPlants(database)
             local group = currentGroup[archetypeName]
 
             if not group or #group.instances >= MaxInstancesPerPropList then
+                local kind = GetPlantKind(archetypeName, unknownArchetypes)
+                local preset = Config.PlantLists[kind]
+
                 group = {
+                    kind = kind,
+                    preset = preset,
                     attributes = {
                         archetypeName = archetypeName,
-                        flags = "1572864",
+                        flags = tostring(preset.flags),
                         id = "0x0000000000000000",
                         position = {x = 0, y = 0, z = 0},
                         rotation = {x = 0, y = 0, z = 0, w = 0},
                         scaleXY = "0",
                         scaleZ = "0",
                         parentIndex = "0",
-                        lodDist = "473",
+                        lodDist = tostring(preset.lodDist),
                         childLodDist = "0",
                         lodLevel = "-1",
                         numChildren = "0",
@@ -1954,8 +1974,9 @@ function ConvertDatabaseToPlants(database)
         entitiesXml = entitiesXml .. string.format('\t\t\t\t\t<min x="%f" y="%f" z="%f" w="0" />\n', minAABB.x, minAABB.y, minAABB.z)
         entitiesXml = entitiesXml .. string.format('\t\t\t\t\t<max x="%f" y="%f" z="%f" w="0" />\n', maxAABB.x, maxAABB.y, maxAABB.z)
         entitiesXml = entitiesXml .. '\t\t\t\t</BatchAABB>\n'
-        entitiesXml = entitiesXml .. '\t\t\t\t<InstanceLodDist value="300" />\n'
-        entitiesXml = entitiesXml .. '\t\t\t\t<ScaleRange x="1" y="1" z="1" w="1" />\n'
+        local sr = group.preset.scaleRange
+        entitiesXml = entitiesXml .. '\t\t\t\t<InstanceLodDist value="' .. group.preset.instanceLodDist .. '" />\n'
+        entitiesXml = entitiesXml .. string.format('\t\t\t\t<ScaleRange x="%g" y="%g" z="%g" w="%g" />\n', sr[1], sr[2], sr[3], sr[4])
         entitiesXml = entitiesXml .. '\t\t\t\t<PopulationGridData type="rage__fwEntityBatchPopulationData">\n'		
 		entitiesXml = entitiesXml .. '\t\t\t\t\t<Bitset>\n'
 		entitiesXml = entitiesXml .. '\t\t\t\t\t\t0x0000000000000000\n'
@@ -1999,6 +2020,10 @@ function ConvertDatabaseToPlants(database)
     end
 
     xml = xml .. '</CMapData>'
+
+    for archetypeName in pairs(unknownArchetypes) do
+        print(('spooner plants export: %s matches no plant kind, used "%s" list values'):format(archetypeName, Config.PlantDefaultKind))
+    end
 
     return xml
 end
