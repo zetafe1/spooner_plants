@@ -14,10 +14,7 @@ AddEventHandler('spooner:init', function()
 
 	permissions.spawn = {}
 	permissions.spawn.ped = IsPlayerAceAllowed(source, 'spooner.spawn.ped')
-	permissions.spawn.vehicle = IsPlayerAceAllowed(source, 'spooner.spawn.vehicle')
 	permissions.spawn.object = IsPlayerAceAllowed(source, 'spooner.spawn.object')
-	permissions.spawn.propset = IsPlayerAceAllowed(source, 'spooner.spawn.propset')
-	permissions.spawn.pickup = IsPlayerAceAllowed(source, 'spooner.spawn.pickup')
 	permissions.spawn.byName = IsPlayerAceAllowed(source, 'spooner.spawn.byName')
 
 	permissions.delete = {}
@@ -61,7 +58,6 @@ AddEventHandler('spooner:init', function()
 	permissions.properties.ped.clearTasks = IsPlayerAceAllowed(source, 'spooner.properties.ped.clearTasks')
 	permissions.properties.ped.weapon = IsPlayerAceAllowed(source, 'spooner.properties.ped.weapon')
 	permissions.properties.ped.mount = IsPlayerAceAllowed(source, 'spooner.properties.ped.mount')
-	permissions.properties.ped.enterVehicle = IsPlayerAceAllowed(source, 'spooner.properties.ped.enterVehicle')
 	permissions.properties.ped.resurrect = IsPlayerAceAllowed(source, 'spooner.properties.ped.resurrect')
 	permissions.properties.ped.ai = IsPlayerAceAllowed(source, 'spooner.properties.ped.ai')
 	permissions.properties.ped.knockOffProps = IsPlayerAceAllowed(source, 'spooner.properties.ped.knockOffProps')
@@ -75,12 +71,6 @@ AddEventHandler('spooner:init', function()
 	permissions.properties.ped.goToWaypoint = IsPlayerAceAllowed(source, 'spooner.properties.ped.goToWaypoint')
 	permissions.properties.ped.goToEntity = IsPlayerAceAllowed(source, 'spooner.properties.ped.goToEntity')
 	permissions.properties.ped.attack = IsPlayerAceAllowed(source, 'spooner.properties.ped.attack')
-
-	permissions.properties.vehicle = {}
-	permissions.properties.vehicle.repair = IsPlayerAceAllowed(source, 'spooner.properties.vehicle.repair')
-	permissions.properties.vehicle.getin = IsPlayerAceAllowed(source, 'spooner.properties.vehicle.getin')
-	permissions.properties.vehicle.engine = IsPlayerAceAllowed(source, 'spooner.properties.vehicle.engine')
-	permissions.properties.vehicle.lights = IsPlayerAceAllowed(source, 'spooner.properties.vehicle.lights')
 
 	TriggerClientEvent('spooner:init', source, permissions)
 end)

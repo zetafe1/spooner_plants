@@ -45,10 +45,7 @@ if gameName == "rdr3" then
 		"data/rdr3/plants.lua",
 		"data/rdr3/pedConfigFlags.lua",
 		"data/rdr3/peds.lua",
-		"data/rdr3/pickups.lua",
-		"data/rdr3/propsets.lua",
 		"data/rdr3/scenarios.lua",
-		"data/rdr3/vehicles.lua",
 		"data/rdr3/walkstyles.lua",
 		"data/rdr3/weapons.lua"
 	}

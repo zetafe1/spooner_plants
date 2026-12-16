@@ -46,10 +46,7 @@ Permissions.maxEntities = 0
 
 Permissions.spawn = {}
 Permissions.spawn.ped = false
-Permissions.spawn.vehicle = false
 Permissions.spawn.object = false
-Permissions.spawn.propset = false
-Permissions.spawn.pickup = false
 
 Permissions.delete = {}
 Permissions.delete.own = {}
@@ -92,7 +89,6 @@ Permissions.properties.ped.animation = false
 Permissions.properties.ped.clearTasks = false
 Permissions.properties.ped.weapon = false
 Permissions.properties.ped.mount = false
-Permissions.properties.ped.enterVehicle = false
 Permissions.properties.ped.resurrect = false
 Permissions.properties.ped.ai = false
 Permissions.properties.ped.knockOffProps = false
@@ -107,11 +103,6 @@ Permissions.properties.ped.goToWaypoint = false
 Permissions.properties.ped.goToEntity = false
 Permissions.properties.ped.attack = false
 
-Permissions.properties.vehicle = {}
-Permissions.properties.vehicle.repair = false
-Permissions.properties.vehicle.getin = false
-Permissions.properties.vehicle.engine = false
-Permissions.properties.vehicle.lights = false
 
 RegisterNetEvent('spooner:init')
 RegisterNetEvent('spooner:toggle')
@@ -151,48 +142,12 @@ function IsUsingKeyboard(padIndex)
 	return Citizen.InvokeNative(0xA571D46727E2B718, padIndex)
 end
 
-function RequestPropset(hash)
-	return Citizen.InvokeNative(0xF3DE57A46D5585E9, hash)
-end
-
-function ReleasePropset(hash)
-	return Citizen.InvokeNative(0xB1964A83B345B4AB, hash)
-end
-
-function HasPropsetLoaded(hash)
-	return Citizen.InvokeNative(0x48A88FC684C55FDC, hash)
-end
-
-function CreatePropset(hash, x, y, z, p4, p5, p6, p7, p8)
-	return Citizen.InvokeNative(0xE65C5CBA95F0E510, hash, x, y, z, p4, p5, p6, p7, p8)
-end
-
-function DeletePropset(propSet, p1, p2)
-	return Citizen.InvokeNative(0x58AC173A55D9D7B4, propSet, p1, p2)
-end
-
-function DoesPropsetExist(propSet)
-	return Citizen.InvokeNative(0x7DDDCF815E650FF5, propSet)
-end
-
-function GetEntitiesFromPropset(propSet, itemSet, p2, p3, p4)
-	return Citizen.InvokeNative(0x738271B660FE0695, propSet, itemSet, p2, p3, p4)
-end
-
-function IsPickupTypeValid(pickupHash)
-	return Citizen.InvokeNative(0x007BD043587F7C82, pickupHash)
-end
-
 function IsEntityFrozen(entity)
 	return Citizen.InvokeNative(0x083D497D57B7400F, entity)
 end
 
 function IsPedUsingScenarioHash(ped, scenarioHash)
 	return Citizen.InvokeNative(0x34D6AC1157C8226C, ped, scenarioHash)
-end
-
-function IsPropSetFullyLoaded(propSet)
-	return Citizen.InvokeNative(0xF42DB680A8B2A4D9, propSet)
 end
 
 function PlaceEntityOnGroundProperly(entity, p1)
@@ -330,16 +285,8 @@ function GetModelName(model)
         return PedsHashLookup[model]
     end
 
-    if VehiclesHashLookup[model] then
-        return VehiclesHashLookup[model]
-    end
-
     if ObjectsHashLookup[model] then
         return ObjectsHashLookup[model]
-    end
-
-    if PickupsHashLookup[model] then
-        return PickupsHashLookup[model]
     end
 
 	return tostring(model)
@@ -663,52 +610,6 @@ function SpawnObject(name, model, x, y, z, pitch, roll, yaw, collisionDisabled, 
 	return object
 end
 
-function SpawnVehicle(name, model, x, y, z, pitch, roll, yaw, collisionDisabled, isVisible)
-	if not Permissions.spawn.vehicle then
-		return nil
-	end
-
-	if IsDatabaseFull() then
-		return nil
-	end
-
-	if not LoadModel(model) then
-		return nil
-	end
-
-	local veh = CreateVehicle(model, x, y, z, 0.0, true, false)
-
-	SetModelAsNoLongerNeeded(model)
-
-	if not veh or veh < 1 then
-		return nil
-	end
-
-	SetEntityRotation(veh, pitch, roll, yaw, 2)
-
-	if collisionDisabled then
-		FreezeEntityPosition(veh, true)
-		SetEntityCollision(veh, false, false)
-	end
-
-	if isVisible == false then
-		SetEntityVisible(veh, false)
-	end
-
-	-- Weird fix for the hot air balloon, otherwise it doesn't move with the wind and only travels straight up.
-	if model == GetHashKey('hotairballoon01') then
-		SetVehicleAsNoLongerNeeded(veh)
-	end
-
-	AddEntityToDatabase(veh, name)
-
-	if not Config.isRDR and Database[veh] then
-		Database[veh].isFrozen = collisionDisabled
-	end
-
-	return veh
-end
-
 function PlayAnimation(ped, anim)
 	if not DoesAnimDictExist(anim.dict) then
 		return false
@@ -835,91 +736,6 @@ function SpawnPed(props)
 	return ped
 end
 
-function WaitForPropSetToLoad(propSet)
-	local timeWaited = 0
-
-	while not IsPropSetFullyLoaded(propSet) and timeWaited <= 500 do
-		Wait(100)
-		timeWaited = timeWaited + 100
-	end
-
-	return true
-end
-
-function SpawnPropset(name, model, x, y, z, heading)
-	if not Permissions.spawn.propset then
-		return nil
-	end
-
-	if IsDatabaseFull() then
-		return nil
-	end
-
-	-- Spawn the propset
-	RequestPropset(model)
-
-	while not HasPropsetLoaded(model) do
-		Wait(0)
-	end
-
-	local propset = CreatePropset(model, x, y, z, 0, heading, 0.0, false, false)
-
-	ReleasePropset(hash)
-
-	if not propset or propset < 1 then
-		return nil
-	end
-
-	-- Give the propset time to fully load
-	WaitForPropSetToLoad(propset)
-
-	-- Objects spawned as part of a propset are not networked, so clone
-	-- those objects into your DB as new, networked objects, then delete
-	-- the propset.
-	local itemset = CreateItemset(true)
-	local size = GetEntitiesFromPropset(propset, itemset, 0, false, false)
-
-	if size > 0 then
-		for i = 0, size - 1 do
-			CloneEntity(GetIndexedItemInItemset(i, itemset))
-		end
-	end
-
-	if IsItemsetValid(itemset) then
-		DestroyItemset(itemset)
-	end
-
-	DeletePropset(propset, false, false)
-
-	return nil
-end
-
-function SpawnPickup(name, model, x, y, z)
-	if not Permissions.spawn.pickup then
-		return nil
-	end
-
-	if IsDatabaseFull() then
-		return nil
-	end
-
-	if not IsPickupTypeValid(model) then
-		return nil
-	end
-
-	local pickup = CreatePickup(model, x, y, z, 0, 0, false, 0, 0, 0.0, 0)
-
-	if not pickup or pickup < 1 then
-		return nil
-	end
-
-	AddEntityToDatabase(pickup, name)
-	Database[pickup].model = model
-	Database[pickup].type = 5
-
-	return pickup
-end
-
 function RequestControl(entity)
 	local type = GetEntityType(entity)
 
@@ -966,21 +782,13 @@ function RemoveEntity(entity)
 		return
 	end
 
-	local entityType = GetSpoonerEntityType(entity)
-
-	if entityType == 4 then
-		DeletePropset(entity)
-	elseif entityType == 5 then
-		RemovePickup(entity)
-	else
-		if StoreDeleted and not EntityIsInDatabase(entity) then
-			StoreDeletedEntity(entity)
-		end
-
-		RequestControl(entity)
-		SetEntityAsMissionEntity(entity, true, true)
-		DeleteEntity(entity)
+	if StoreDeleted and not EntityIsInDatabase(entity) then
+		StoreDeletedEntity(entity)
 	end
+
+	RequestControl(entity)
+	SetEntityAsMissionEntity(entity, true, true)
+	DeleteEntity(entity)
 
 	RemoveEntityFromDatabase(entity)
 end
@@ -1038,44 +846,11 @@ RegisterNUICallback('closePedMenu', function(data, cb)
 	cb({})
 end)
 
-RegisterNUICallback('closeVehicleMenu', function(data, cb)
-	if data.modelName and (Permissions.spawn.byName or Contains(Vehicles, data.modelName)) then
-		CurrentSpawn = {
-			modelName = data.modelName,
-			type = 2
-		}
-	end
-	SetNuiFocus(false, false)
-	cb({})
-end)
-
 RegisterNUICallback('closeObjectMenu', function(data, cb)
 	if data.modelName and (Permissions.spawn.byName or Contains(Objects, data.modelName)) then
 		CurrentSpawn = {
 			modelName = data.modelName,
 			type = 3
-		}
-	end
-	SetNuiFocus(false, false)
-	cb({})
-end)
-
-RegisterNUICallback('closePropsetMenu', function(data, cb)
-	if data.modelName and (Permissions.spawn.byName or Contains(Propsets, data.modelName)) then
-		CurrentSpawn = {
-			modelName = data.modelName,
-			type = 4
-		}
-	end
-	SetNuiFocus(false, false)
-	cb({})
-end)
-
-RegisterNUICallback('closePickupMenu', function(data, cb)
-	if data.modelName and (Permissions.spawn.byName or Contains(Pickups, data.modelName)) then
-		CurrentSpawn = {
-			modelName = data.modelName,
-			type = 5
 		}
 	end
 	SetNuiFocus(false, false)
@@ -1202,17 +977,9 @@ end)
 
 function UpdateDatabase()
 	local entities = {}
-	local propsets = {}
-	local pickups = {}
 
 	for entity, properties in pairs(Database) do
-		if properties.type == 4 then
-			table.insert(propsets, entity)
-		elseif properties.type == 5 then
-			table.insert(pickups, entity)
-		else
-			table.insert(entities, entity)
-		end
+		table.insert(entities, entity)
 	end
 
 	for _, entity in ipairs(entities) do
@@ -1222,22 +989,6 @@ function UpdateDatabase()
 			RemoveEntityFromDatabase(entity)
 		else
 			Database[entity].exists = false
-		end
-	end
-
-	for _, propset in ipairs(propsets) do
-		if DoesPropsetExist(propset) then
-			AddEntityToDatabase(propset)
-		else
-			Database[propset].exists = false
-		end
-	end
-
-	for _, pickup in ipairs(pickups) do
-		if DoesPickupExist(pickup) then
-			AddEntityToDatabase(pickup)
-		else
-			Database[pickup].exists = false
 		end
 	end
 end
@@ -1438,13 +1189,16 @@ function LoadDatabase(db, relative, replace)
 	end
 
 	for entity, props in pairs(db.spawn) do
-		if relative then
-			ax = ax + props.x
-			ay = ay + props.y
-			az = az + props.z
-		end
+		-- Plants-only spooner: skip vehicles, propsets and pickups from older databases
+		if props.type == nil or props.type == 1 or props.type == 3 then
+			if relative then
+				ax = ax + props.x
+				ay = ay + props.y
+				az = az + props.z
+			end
 
-		table.insert(spawns, {entity = tonumber(entity), props = props})
+			table.insert(spawns, {entity = tonumber(entity), props = props})
+		end
 	end
 
 	local dx, dy, dz
@@ -1498,11 +1252,7 @@ function LoadDatabase(db, relative, replace)
 
 		if spawn.props.type == 1 then
 			entity = SpawnPed(spawn.props)
-		elseif spawn.props.type == 2 then
-			entity = SpawnVehicle(spawn.props.name, spawn.props.model, x, y, z, pitch, roll, yaw, spawn.props.collisionDisabled, spawn.props.isVisible)
-		elseif spawn.props.type == 5 then
-			entity = SpawnPickup(spawn.props.name, spawn.props.model, x, y, z)
-		else
+		elseif spawn.props.type == 3 or spawn.props.type == nil then
 			entity = SpawnObject(spawn.props.name, spawn.props.model, x, y, z, pitch, roll, yaw, spawn.props.collisionDisabled, spawn.props.isVisible, spawn.props.lightsIntensity, spawn.props.lightsColour, spawn.props.lightsType)
 		end
 
@@ -1648,13 +1398,10 @@ RegisterNUICallback('init', function(data, cb)
 
 	cb({
 		peds = json.encode(Peds),
-		vehicles = json.encode(Vehicles),
 		objects = json.encode(Objects),
 		scenarios = json.encode(Scenarios),
 		weapons = json.encode(Weapons),
 		animations = json.encode(Animations),
-		propsets = json.encode(Propsets),
-		pickups = json.encode(Pickups),
 		bones = json.encode(bones),
 		walkStyleBases = json.encode(WalkStyleBases),
 		walkStyles = json.encode(WalkStyles),
@@ -1704,12 +1451,8 @@ function CloneEntity(entity)
 
 	if props.type == 1 then
 		clone = SpawnPed(props)
-	elseif props.type == 2 then
-		clone = SpawnVehicle(props.name, props.model, props.x, props.y, props.z, props.pitch, props.roll, props.yaw, props.collisionDisabled, props.isVisible)
 	elseif props.type == 3 then
 		clone = SpawnObject(props.name, props.model, props.x, props.y, props.z, props.pitch, props.roll, props.yaw, props.collisionDisabled, props.isVisible, props.lightsIntensity, props.lightsColour, props.lightsType)
-	elseif props.type == 5 then
-		clone = SpawnPickup(props.name, props.model, props.x, props.y, props.z)
 	else
 		return nil
 	end
@@ -1735,23 +1478,6 @@ end)
 
 RegisterNUICallback('closeHelpMenu', function(data, cb)
 	SetNuiFocus(false, false)
-	cb({})
-end)
-
-RegisterNUICallback('getIntoVehicle', function(data, cb)
-	if Permissions.properties.vehicle.getin then
-		DisableSpoonerMode()
-		RequestControl(data.handle)
-		TaskWarpPedIntoVehicle(PlayerPedId(), data.handle, -1)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('repairVehicle', function(data, cb)
-	if Permissions.properties.vehicle.repair and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetVehicleFixed(data.handle)
-	end
 	cb({})
 end)
 
@@ -2516,22 +2242,6 @@ RegisterNUICallback('setOnMount', function(data, cb)
 	cb({})
 end)
 
-RegisterNUICallback('engineOn', function(data, cb)
-	if Permissions.properties.vehicle.engine and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetVehicleEngineOn(data.handle, true, true)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('engineOff', function(data, cb)
-	if Permissions.properties.vehicle.engine and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetVehicleEngineOn(data.handle, false, true)
-	end
-	cb({})
-end)
-
 RegisterNUICallback('setLightsIntensity', function(data, cb)
 	if Permissions.properties.lights and CanModifyEntity(data.handle) then
 		local intensity = data.intensity and data.intensity * 1.0 or 0.0
@@ -2580,22 +2290,6 @@ RegisterNUICallback('setLightsType', function(data, cb)
 		end
 	end
 
-	cb({})
-end)
-
-RegisterNUICallback('setVehicleLightsOn', function(data, cb)
-	if Permissions.properties.vehicle.lights and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetVehicleLights(data.handle, false)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('setVehicleLightsOff', function(data, cb)
-	if Permissions.properties.vehicle.lights and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetVehicleLights(data.handle, true)
-	end
 	cb({})
 end)
 
@@ -2910,21 +2604,6 @@ RegisterNUICallback('focusEntity', function(data, cb)
 	cb({})
 end)
 
-function TryEnterVehicle(handle, entity)
-	if Permissions.properties.ped.enterVehicle and CanModifyEntity(handle) then
-		if IsVehicleSeatFree(entity, -1) then
-			TaskWarpPedIntoVehicle(handle, entity, -1)
-		else
-			TaskWarpPedIntoVehicle(handle, entity, -2)
-		end
-	end
-end
-
-RegisterNUICallback('enterVehicle', function(data, cb)
-	TryEnterVehicle(data.handle, data.entity)
-	cb({})
-end)
-
 -- Temporary function to migrate old kvs keys of DBs to the new kvs key format
 function MigrateOldSavedDbs()
 	local handle = StartFindKvp("")
@@ -3125,14 +2804,8 @@ function MainSpoonerUpdates()
 					blockNonTemporaryEvents = false
 				}
 
-			elseif CurrentSpawn.type == 2 then
-				entity = SpawnVehicle(CurrentSpawn.modelName, GetHashKey(CurrentSpawn.modelName), spawnPos.x, spawnPos.y, spawnPos.z, 0.0, 0.0, yaw2, false, true)
 			elseif CurrentSpawn.type == 3 then
 				entity = SpawnObject(CurrentSpawn.modelName, GetHashKey(CurrentSpawn.modelName), spawnPos.x, spawnPos.y, spawnPos.z, 0.0, 0.0, yaw2, false, true, nil, nil, nil)
-			elseif CurrentSpawn.type == 4 then
-				entity = SpawnPropset(CurrentSpawn.modelName, GetHashKey(CurrentSpawn.modelName), spawnPos.x, spawnPos.y, spawnPos.z, yaw2)
-			elseif CurrentSpawn.type == 5 then
-				entity = SpawnPickup(CurrentSpawn.modelName, GetHashKey(CurrentSpawn.modelName), spawnPos.x, spawnPos.y, spawnPos.z)
 			end
 
 			if entity then

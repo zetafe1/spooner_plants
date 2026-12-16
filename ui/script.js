@@ -1,11 +1,8 @@
 var peds = [];
-var vehicles = [];
 var objects = [];
 var scenarios = [];
 var weapons = [];
 var animations = {};
-var propsets = [];
-var pickups = [];
 var walkStyleBases = [];
 var walkStyles = [];
 
@@ -15,10 +12,7 @@ var propertiesMenuUpdate;
 
 const favouriteTypes = [
 	'peds',
-	'vehicles',
 	'objects',
-	'propsets',
-	'pickups',
 	'scenarios',
 	'animations',
 	'weapons',
@@ -208,17 +202,8 @@ function openSpawnMenu() {
 		case 0:
 			document.querySelector('#ped-menu').style.display = 'flex';
 			break;
-		case 1:
-			document.querySelector('#vehicle-menu').style.display = 'flex';
-			break;
 		case 2:
 			document.querySelector('#object-menu').style.display = 'flex';
-			break;
-		case 3:
-			document.querySelector('#propset-menu').style.display = 'flex';
-			break;
-		case 4:
-			document.querySelector('#pickup-menu').style.display = 'flex';
 			break;
 		default:
 			document.querySelector('#spawn-menu').style.display = 'flex';
@@ -237,28 +222,10 @@ function openPedMenu() {
 	lastSpawnMenu = 0;
 }
 
-function openVehicleMenu() {
-	document.querySelector('#spawn-menu').style.display = 'none';
-	document.querySelector('#vehicle-menu').style.display = 'flex';
-	lastSpawnMenu = 1;
-}
-
 function openObjectMenu() {
 	document.querySelector('#spawn-menu').style.display = 'none';
 	document.querySelector('#object-menu').style.display = 'flex';
 	lastSpawnMenu = 2;
-}
-
-function openPropsetMenu() {
-	document.querySelector('#spawn-menu').style.display = 'none';
-	document.querySelector('#propset-menu').style.display = 'flex';
-	lastSpawnMenu = 3;
-}
-
-function openPickupMenu() {
-	document.querySelector('#spawn-menu').style.display = 'none';
-	document.querySelector('#pickup-menu').style.display = 'flex';
-	lastSpawnMenu = 4;
 }
 
 function closePedMenu(selected) {
@@ -285,30 +252,6 @@ function closePedMenu(selected) {
 	}
 }
 
-function closeVehicleMenu(selected) {
-	document.querySelector('#vehicle-menu').style.display = 'none';
-
-	if (selected) {
-		var name = selected.getAttribute('data-model');
-
-		sendMessage('closeVehicleMenu', {
-			modelName: name
-		});
-
-		document.querySelectorAll('#vehicle-list .object').forEach(e => {
-			if (favourites.vehicles[e.getAttribute('data-model')]) {
-				e.className = 'object favourite';
-			} else {
-				e.className = 'object';
-			}
-		});
-		selected.className = 'object selected';
-	} else {
-		document.querySelector('#spawn-menu').style.display = 'flex';
-		lastSpawnMenu = -1;
-	}
-}
-
 function closeObjectMenu(selected) {
 	document.querySelector('#object-menu').style.display = 'none';
 
@@ -321,54 +264,6 @@ function closeObjectMenu(selected) {
 
 		document.querySelectorAll('#object-list .object').forEach(e => {
 			if (favourites.objects[e.getAttribute('data-model')]) {
-				e.className = 'object favourite';
-			} else {
-				e.className = 'object';
-			}
-		});
-		selected.className = 'object selected';
-	} else {
-		document.querySelector('#spawn-menu').style.display = 'flex';
-		lastSpawnMenu = -1;
-	}
-}
-
-function closePropsetMenu(selected) {
-	document.querySelector('#propset-menu').style.display = 'none';
-
-	if (selected) {
-		var name = selected.getAttribute('data-model');
-
-		sendMessage('closePropsetMenu', {
-			modelName: name
-		});
-
-		document.querySelectorAll('#propset-list .object').forEach(e => {
-			if (favourites.propsets[e.getAttribute('data-model')]) {
-				e.className = 'object favourite';
-			} else {
-				e.className = 'object';
-			}
-		});
-		selected.className = 'object selected';
-	} else {
-		document.querySelector('#spawn-menu').style.display = 'flex';
-		lastSpawnMenu = -1;
-	}
-}
-
-function closePickupMenu(selected) {
-	document.querySelector('#pickup-menu').style.display = 'none';
-
-	if (selected) {
-		var name = selected.getAttribute('data-model');
-
-		sendMessage('closePickupMenu', {
-			modelName: name
-		});
-
-		document.querySelectorAll('#pickup-list .object').forEach(e => {
-			if (favourites.pickups[e.getAttribute('data-model')]) {
 				e.className = 'object favourite';
 			} else {
 				e.className = 'object';
@@ -587,49 +482,6 @@ function populatePlayerModelList(filter) {
 	});
 }
 
-function populateVehicleList(filter) {
-	var vehicleList = document.getElementById('vehicle-list');
-	var favsOnly = document.getElementById('favourite-vehicles').hasAttribute('data-active');
-
-	vehicleList.innerHTML = '';
-
-	vehicles.forEach(name => {
-		var isFav = favourites.vehicles[name];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || name.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-model', name);
-			div.setAttribute('data-favourite-type', 'vehicles');
-			div.setAttribute('data-favourite-name', name);
-
-			div.innerHTML = name;
-
-			div.addEventListener('click', function(event) {
-				closeVehicleMenu(this);
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			vehicleList.appendChild(div);
-		}
-	});
-}
-
 function populateObjectList(filter) {
 	var objectList = document.getElementById('object-list');
 	var favsOnly = document.getElementById('favourite-objects').hasAttribute('data-active');
@@ -830,92 +682,6 @@ function populateAnimationList(filter) {
 	}
 }
 
-function populatePropsetList(filter) {
-	var propsetList = document.getElementById('propset-list');
-	var favsOnly = document.getElementById('favourite-propsets').hasAttribute('data-active');
-
-	propsetList.innerHTML = '';
-
-	propsets.forEach(propset => {
-		var isFav = favourites.propsets[propset];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || propset.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-model', propset);
-			div.setAttribute('data-favourite-type', 'propsets');
-			div.setAttribute('data-favourite-name', propset);
-
-			div.innerHTML = propset;
-
-			div.addEventListener('click', function(event) {
-				closePropsetMenu(this);
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			propsetList.appendChild(div);
-		}
-	});
-}
-
-function populatePickupList(filter) {
-	var pickupList = document.getElementById('pickup-list');
-	var favsOnly = document.getElementById('favourite-pickups').hasAttribute('data-active');
-
-	pickupList.innerHTML = '';
-
-	pickups.forEach(pickup => {
-		var isFav = favourites.pickups[pickup];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || pickup.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-model', pickup);
-			div.setAttribute('data-favourite-type', 'pickups');
-			div.setAttribute('data-favourite-name', pickup);
-
-			div.innerHTML = pickup;
-
-			div.addEventListener('click', function(event) {
-				closePickupMenu(this);
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			pickupList.appendChild(div);
-		}
-	});
-}
-
 function populateBoneNameList() {
 	var boneList = document.getElementById('attachment-bone-name');
 
@@ -1062,7 +828,6 @@ function openDatabase(data) {
 
 	document.getElementById('object-database-total-entities').innerHTML = keys.length;
 	document.getElementById('object-database-total-peds').innerHTML = totalPeds;
-	document.getElementById('object-database-total-vehicles').innerHTML = totalVehicles;
 	document.getElementById('object-database-total-objects').innerHTML = totalObjects;
 	document.getElementById('object-database-total-networked').innerHTML = totalNetworked;
 
@@ -1094,7 +859,6 @@ function updatePropertiesMenu(data) {
 
 	document.querySelectorAll('.player-property').forEach(e => e.style.display = 'none');
 	document.querySelectorAll('.ped-property').forEach(e => e.style.display = 'none');
-	document.querySelectorAll('.vehicle-property').forEach(e => e.style.display = 'none');
 	document.querySelectorAll('.object-property').forEach(e => e.style.display = 'none');
 
 	switch (properties.type) {
@@ -1104,17 +868,10 @@ function updatePropertiesMenu(data) {
 			break;
 		case 2:
 			document.querySelector('#properties-menu-entity-type').innerHTML = 'vehicle';
-			document.querySelectorAll('.vehicle-property').forEach(e => e.style.display = 'block');
 			break;
 		case 3:
-			document.querySelector('#properties-menu-entity-type').innerHTML = 'object';
+			document.querySelector('#properties-menu-entity-type').innerHTML = 'plant';
 			document.querySelectorAll('.object-property').forEach(e => e.style.display = 'block');
-			break;
-		case 4:
-			document.querySelector('#properties-menu-entity-type').innerHTML = 'propset';
-			break;
-		case 5:
-			document.querySelector('#properties-menu-entity-type').innerHTML = 'pickup';
 			break;
 		default:
 			document.querySelector('#properties-menu-entity-type').innerHTML = 'entity';
@@ -1257,7 +1014,6 @@ function openPropertiesMenu(data) {
 function closePropertiesMenu(loseFocus) {
 	document.querySelector('#properties-menu').style.display = 'none';
 	document.querySelector('#ped-options-menu').style.display = 'none';
-	document.querySelector('#vehicle-options-menu').style.display = 'none';
 
 	clearInterval(propertiesMenuUpdate);
 
@@ -1325,12 +1081,6 @@ function closeHelpMenu() {
 	document.querySelector('#help-menu').style.display = 'none';
 	document.querySelector('#hud').style.display = 'block';
 	sendMessage('closeHelpMenu', {});
-}
-
-function getIntoVehicle(handle) {
-	sendMessage('getIntoVehicle', {
-		handle: handle
-	});
 }
 
 function attachTo(fromEntity, toEntity) {
@@ -1439,10 +1189,7 @@ function updatePermissions(data) {
 	var permissions = JSON.parse(data.permissions);
 
 	document.getElementById('spawn-menu-peds').disabled = !permissions.spawn.ped;
-	document.getElementById('spawn-menu-vehicles').disabled = !permissions.spawn.vehicle;
 	document.getElementById('spawn-menu-objects').disabled = !permissions.spawn.object;
-	document.getElementById('spawn-menu-propsets').disabled = !permissions.spawn.propset;
-	document.getElementById('spawn-menu-pickups').disabled = !permissions.spawn.pickup;
 	document.querySelectorAll('.spawn-by-name').forEach(e => e.disabled = !permissions.spawn.byName);
 
 	document.getElementById('properties-freeze').disabled = !permissions.properties.freeze;
@@ -1484,12 +1231,6 @@ function updatePermissions(data) {
 	document.getElementById('properties-knock-off-props').disabled = !permissions.properties.ped.knockOffProps;
 	document.getElementById('properties-clone-ped').disabled = !permissions.properties.clone;
 	document.getElementById('properties-clone-to-target').disabled = !permissions.properties.ped.cloneToTarget;
-	document.getElementById('properties-repair-vehicle').disabled = !permissions.properties.vehicle.repair;
-	document.getElementById('properties-get-in').disabled = !permissions.properties.vehicle.getin
-	document.getElementById('properties-engine-on').disabled = !permissions.properties.vehicle.engine
-	document.getElementById('properties-engine-off').disabled = !permissions.properties.vehicle.engine
-	document.getElementById('properties-vehicle-lights-on').disabled = !permissions.properties.vehicle.lights;
-	document.getElementById('properties-vehicle-lights-off').disabled = !permissions.properties.vehicle.lights;
 	document.getElementById('properties-register-as-networked').disabled = !permissions.properties.registerAsNetworked;
 	document.getElementById('add-to-db-btn').disabled = permissions.maxEntities || !permissions.modify.other;
 }
@@ -1663,9 +1404,6 @@ window.addEventListener('load', function() {
 		populatePedList();
 		populatePlayerModelList();
 
-		vehicles = JSON.parse(resp.vehicles);
-		populateVehicleList();
-
 		objects = JSON.parse(resp.objects);
 		populateObjectList();
 
@@ -1677,12 +1415,6 @@ window.addEventListener('load', function() {
 
 		animations = JSON.parse(resp.animations);
 		populateAnimationList();
-
-		propsets = JSON.parse(resp.propsets);
-		populatePropsetList();
-
-		pickups = JSON.parse(resp.pickups);
-		populatePickupList();
 
 		bones = JSON.parse(resp.bones);
 		populateBoneNameList();
@@ -1706,17 +1438,11 @@ window.addEventListener('load', function() {
 		populatePlayerModelList(this.value);
 	});
 
-	document.querySelector('#vehicle-search-filter').addEventListener('input', function(event) {
-		populateVehicleList(this.value);
-	});
 
 	document.querySelector('#object-search-filter').addEventListener('input', function(event) {
 		populateObjectList(this.value);
 	});
 
-	document.getElementById('propset-search-filter').addEventListener('input', function(event) {
-		populatePropsetList(this.value);
-	});
 
 	document.querySelector('#ped-spawn-by-name').addEventListener('click', function(event) {
 		document.querySelector('#ped-menu').style.display = 'none';
@@ -1730,13 +1456,6 @@ window.addEventListener('load', function() {
 		setPlayerModel(document.querySelector('#player-model-search-filter').value);
 	});
 
-	document.querySelector('#vehicle-spawn-by-name').addEventListener('click', function(event) {
-		document.querySelector('#vehicle-menu').style.display = 'none';
-
-		sendMessage('closeVehicleMenu', {
-			modelName: document.querySelector('#vehicle-search-filter').value
-		});
-	});
 
 	document.querySelector('#object-spawn-by-name').addEventListener('click', function(event) {
 		document.querySelector('#object-menu').style.display = 'none';
@@ -1746,21 +1465,7 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#propset-spawn-by-name').addEventListener('click', function(event) {
-		document.querySelector('#propset-menu').style.display = 'none';
 
-		sendMessage('closePropsetMenu', {
-			modelName: document.querySelector('#propset-search-filter').value
-		});
-	});
-
-	document.querySelector('#pickup-spawn-by-name').addEventListener('click', function(event) {
-		document.querySelector('#pickup-menu').style.display = 'none';
-
-		sendMessage('closePickupMenu', {
-			modelName: document.querySelector('#pickup-search-filter').value
-		});
-	});
 
 	document.querySelector('#ped-menu-close-btn').addEventListener('click', function(event) {
 		closePedMenu();
@@ -1771,21 +1476,12 @@ window.addEventListener('load', function() {
 		document.querySelector('#ped-options-menu').style.display = 'flex';
 	});
 
-	document.querySelector('#vehicle-menu-close-btn').addEventListener('click', function(event) {
-		closeVehicleMenu();
-	});
 
 	document.querySelector('#object-menu-close-btn').addEventListener('click', function(event) {
 		closeObjectMenu();
 	});
 
-	document.querySelector('#propset-menu-close-btn').addEventListener('click', function(event) {
-		closePropsetMenu();
-	});
 
-	document.querySelector('#pickup-menu-close-btn').addEventListener('click', function(event) {
-		closePickupMenu();
-	});
 
 	document.querySelector('#object-database-delete-all-btn').addEventListener('click', function(event) {
 		removeAllFromDatabase();
@@ -1978,36 +1674,18 @@ window.addEventListener('load', function() {
 		openPedMenu();
 	});
 
-	document.querySelector('#spawn-menu-vehicles').addEventListener('click', function(event) {
-		openVehicleMenu();
-	});
 
 	document.querySelector('#spawn-menu-objects').addEventListener('click', function(event) {
 		openObjectMenu();
 	});
 
-	document.querySelector('#spawn-menu-propsets').addEventListener('click', function(event) {
-		openPropsetMenu();
-	});
 
-	document.querySelector('#spawn-menu-pickups').addEventListener('click', function(event) {
-		openPickupMenu();
-	});
 
 	document.querySelector('#spawn-menu-close').addEventListener('click', function(event) {
 		closeSpawnMenu();
 	});
 
-	document.querySelector('#properties-get-in').addEventListener('click', function(event) {
-		closePropertiesMenu(true);
-		getIntoVehicle(currentEntity())
-	});
 
-	document.querySelector('#properties-repair-vehicle').addEventListener('click', function(event) {
-		sendMessage('repairVehicle', {
-			handle: currentEntity()
-		});
-	});
 
 	document.querySelector('#properties-request-control').addEventListener('click', function(event) {
 		sendMessage('requestControl', {
@@ -2156,15 +1834,7 @@ window.addEventListener('load', function() {
 		document.querySelector('#properties-menu').style.display = 'flex';
 	});
 
-	document.querySelector('#properties-vehicle-options').addEventListener('click', function(event) {
-		document.querySelector('#properties-menu').style.display = 'none';
-		document.querySelector('#vehicle-options-menu').style.display = 'flex';
-	});
 
-	document.querySelector('#vehicle-options-menu-close').addEventListener('click', function(event) {
-		document.querySelector('#vehicle-options-menu').style.display = 'none';
-		document.querySelector('#properties-menu').style.display = 'flex';
-	});
 
 	document.querySelector('#properties-give-weapon').addEventListener('click', function(event) {
 		document.querySelector('#ped-options-menu').style.display = 'none';
@@ -2192,17 +1862,7 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#properties-engine-on').addEventListener('click', function(event) {
-		sendMessage('engineOn', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#properties-engine-off').addEventListener('click', function(event) {
-		sendMessage('engineOff', {
-			handle: currentEntity()
-		});
-	});
 
 	document.querySelector('#properties-lights-options').addEventListener('click', function(event) {
 		document.querySelector('#properties-menu').style.display = 'none';
@@ -2237,17 +1897,7 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#properties-vehicle-lights-on').addEventListener('click', function(event) {
-		sendMessage('setVehicleLightsOn', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#properties-vehicle-lights-off').addEventListener('click', function(event) {
-		sendMessage('setVehicleLightsOff', {
-			handle: currentEntity()
-		});
-	});
 
 	document.querySelector('#properties-ai-on').addEventListener('click', function(event) {
 		sendMessage('aiOn', {
@@ -2279,9 +1929,6 @@ window.addEventListener('load', function() {
 		populateAnimationList(document.querySelector('#animation-search-filter').value)
 	});
 
-	document.querySelector('#pickup-search-filter').addEventListener('input', function(event) {
-		populatePickupList(this.value);
-	});
 
 	document.getElementById('properties-player-model').addEventListener('click', function(event) {
 		document.querySelector('#ped-options-menu').style.display = 'none';
@@ -2350,15 +1997,6 @@ window.addEventListener('load', function() {
 		}, handle);
 	});
 
-	document.getElementById('properties-enter-vehicle').addEventListener('click', function(event) {
-		var handle = currentEntity();
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('enterVehicle', {
-				handle: handle,
-				entity: entity
-			});
-		}, handle);
-	});
 
 	document.getElementById('properties-register-as-networked').addEventListener('click', function(event) {
 		sendMessage('registerAsNetworked', {
@@ -2383,9 +2021,6 @@ window.addEventListener('load', function() {
 			case 'favourite-peds':
 				populatePedList(document.getElementById('ped-search-filter').value);
 				break;
-			case 'favourite-vehicles':
-				populateVehicleList(document.getElementById('vehicle-search-filter').value);
-				break;
 			case 'favourite-objects':
 				populateObjectList(document.getElementById('object-search-filter').value);
 				break;
@@ -2400,12 +2035,6 @@ window.addEventListener('load', function() {
 				break;
 			case 'favourite-animations':
 				populateAnimationList(document.getElementById('animation-search-filter').value);
-				break;
-			case 'favourite-propsets':
-				populatePropsetList(document.getElementById('propset-search-filter').value);
-				break;
-			case 'favourite-pickups':
-				populatePickupList(document.getElementById('pickup-search-filter').value);
 				break;
 			case 'favourite-walk-styles':
 				populateWalkStyleList(document.getElementById('walk-style-search-filter').value);
