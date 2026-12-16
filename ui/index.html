@@ -3,7 +3,6 @@
 		<title>Spooner_Plants</title>
 		<script src="https://kit.fontawesome.com/5537a772c3.js" crossorigin="anonymous"></script>
 		<link rel="stylesheet" href="style.css">
-		<link rel="stylesheet" href="gta5.css">
 		<link rel="stylesheet" href="rdr3.css">
 		<script src="script.js"></script>
 	</head>
@@ -587,8 +586,9 @@
 				</table>
 				<h2>Menus</h2>
 				<h3>Spawn menu - <span class="control">F</span></h3>
-				<p>The <strong>Spawn</strong> menu provides searchable lists to select an entity to spawn. Left-clicking on an entity sets it as your current spawn.</p>
-				<p>If an entity is not included in the list, you can still spawn it by entering the full model name in the search field and clicking <strong>Spawn By Name</strong>.</p>
+				<p>The <strong>Spawn</strong> menu lists the vanilla plant archetypes (trees, saplings, bushes, crops, rocks, debris, grass, weeds, flowers). Left-clicking on a plant sets it as your current spawn.</p>
+				<p>If a plant is not included in the list (for example your own custom plant), you can still spawn it by entering the full model name in the search field and clicking <strong>Spawn By Name</strong>.</p>
+				<p>Peds can only be spawned when <strong>Config.EnablePedSpawn</strong> is true, to check plant sizes next to a ped.</p>
 				<p>Right-clicking an entity in any of the spawn menus will add that entity as a favourite. Clicking the favourites button <i class="fas fa-star"></i> will toggle displaying only your favourited entities.</p>
 				<h3>Database menu - <span class="control">X</span></h3>
 				<p>The <strong>Database</strong> menu stores a list of entities. When an entity is spawned, it is automatically added to the current database. Existing entities can be added/removed from the database via the <strong>Properties</strong> menu.</p>
@@ -628,7 +628,7 @@
 					</tr>
 				</table>
 				<p>To export, select the desired format and click <strong>Export</strong>. The output will be displayed in the text box, and you can copy it to save it to an external file.</p>
-				<p>To import, paste the input into the text box, select the appropriate format, and click <strong>Import</strong>. Objects imported will be added to your current database.</p>
+				<p>To import, paste the input into the text box, select the appropriate format, and click <strong>Import</strong>. Plants imported will be added to your current database.</p>
 				<p>Entering a URL of an XML file in the <strong>Import from URL</strong> field and clicking <strong>Import</strong> allows you to import from external web sources, such as pastebin.com, without needing to copy and paste. Be sure that the URL points to the raw version of the file when using such services.</p>
 			</div>
 			<div id="help-menu-controls">

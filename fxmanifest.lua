@@ -1,25 +1,24 @@
--- Set this to one of the following:
--- FiveM: "gta5"
--- RedM: "rdr3"
-local gameName = "rdr3"
-
 fx_version "cerulean"
-game(gameName)
+game "rdr3"
 rdr3_warning "I acknowledge that this is a prerelease build of RedM, and I am aware my resources *will* become incompatible once RedM ships."
 
-name "spooner"
-author "kibukj"
-description "Entity spawner for FiveM and RedM"
-repository "https://github.com/kibook/spooner"
+name "spooner_plants"
+author "kibukj, LeonTheCreator, zetafe1"
+description "Plant placement spooner for RedM with a PropInstanceList ymap export"
+repository "https://github.com/zetafe1/spooner_plants"
+
+dependency "uiprompt"
+
+ui_page "ui/index.html"
 
 files {
 	"ui/index.html",
 	"ui/style.css",
+	"ui/rdr3.css",
 	"ui/script.js",
-	"ui/keyboard.ttf"
+	"ui/keyboard.ttf",
+	"ui/chineserocks.ttf"
 }
-
-ui_page "ui/index.html"
 
 shared_scripts {
 	"config.lua"
@@ -29,45 +28,12 @@ server_scripts {
 	"server.lua"
 }
 
-if gameName == "rdr3" then
-	dependency "uiprompt"
-
-	files {
-		"ui/chineserocks.ttf",
-		"ui/rdr3.css"
-	}
-
-	client_script "@uiprompt/uiprompt.lua"
-
-	client_scripts {
-		"data/rdr3/bones.lua",
-		"data/rdr3/plants.lua",
-		"data/rdr3/peds.lua"
-	}
-elseif gameName == "gta5" then
-	files {
-		"ui/pricedown.otf",
-		"ui/gta5.css"
-	}
-
-	client_scripts {
-		"data/gta5/animations.lua",
-		"data/gta5/bones.lua",
-		"data/gta5/objects.lua",
-		"data/gta5/pedConfigFlags.lua",
-		"data/gta5/peds.lua",
-		"data/gta5/pickups.lua",
-		"data/gta5/propsets.lua",
-		"data/gta5/scenarios.lua",
-		"data/gta5/vehicles.lua",
-		"data/gta5/walkstyles.lua",
-		"data/gta5/weapons.lua"
-	}
-else
-	print("WARNING: spooner has not been configured. Please edit fxmanifest.lua and set the gameName variable.")
-end
+client_script "@uiprompt/uiprompt.lua"
 
 client_scripts {
+	"data/rdr3/bones.lua",
+	"data/rdr3/plants.lua",
+	"data/rdr3/peds.lua",
 	"slaxml.lua",
 	"client.lua"
 }

@@ -1,54 +1,45 @@
-# Spooner RedM Bush YMAP PropInstance
+# Spooner Plants (RedM)
 
-# Description
-This is a Spooner version(WIP) with new export and green theme :
-- Adds new ymap export options "Plants" (Compatibilty with Bush type)
-- Generate the entire ymap with matrix rotation for each entity
+A spooner for RedM that only places plants and exports them as a ymap `PropInstanceList` for CodeX.
+Fork of [kibook/spooner](https://github.com/kibook/spooner) through LeonTheCreator's Plants fork.
 
-# Tutorial 
-RedM Bush Ymap PropInstance Tutorial :
-- Place your bush entities and export with Plant(WIP)
-- Generate the contents of the ymap file and copies it
-- Create new file.ymap in CodeX and paste the content
-- Save it in a stream folder
+# Scope
+- Spawn list = the 1,155 vanilla plant archetypes the game uses in its instance lists (trees, saplings, bushes, crops, rocks, debris, grass, weeds, flowers). Custom plants: type the model name and use Spawn By Name
+- Place, move, rotate, snap to ground, clone, freeze, delete and attach plants; save / load plant databases
+- Import / export: one format, Plants (ymap XML)
+- Peds: optional, only to check plant sizes next to a ped. Off by default (`Config.EnablePedSpawn = false` in `config.lua`)
 
 # What this version adds (Plants edition by zetafe1 / YourMAPS)
-- Ymap import works again: `slaxml.lua` is loaded by the manifest and the importer reads `CEntityDef` position, rotation and flags
-- Import button enabled for the Ymap format
-- Plants export: lists split every 2,000 instances (vanilla max 2,047), `CellSize` written in `PopulationGridData` like vanilla
+- Plants only: vehicles, propsets, pickups, the full object list, the ped option menus (models, outfits, scenarios, animations, weapons, walk styles, config flags...) and the other formats (Map Editor XML, CEntityDef ymap export, propplacer JSON, spooner DB JSON, backup) were removed; GTA V files removed
 - Plants export: lodDist, InstanceLodDist, flags and ScaleRange per plant kind (tree, sapling, bush, crop, rock, debris, weed) taken from vanilla RDR2 lists, editable in `config.lua`
+- Plants export: lists split every 2,000 instances (vanilla max 2,047), `CellSize` written in `PopulationGridData` like vanilla
+- Plants import: reads a Plants ymap back (PropInstanceList instances: position and rotation from `InstMat`) and the `CEntityDef` entities of a normal ymap; `slaxml.lua` is now loaded by the manifest
 - Permissions: admins only by default
-- Help table fixes and install notes
+- Old saved databases still load: their vehicles, propsets and pickups are skipped
+
+# Tutorial
+- Place your plants (Spawn menu, F)
+- Open Save/Load (J) > Import/Export, choose Plants (ymap XML), click Export and copy the text
+- Create a new file.ymap in CodeX, paste the content and save it in the stream folder of a map resource
 
 # Installation
 - Put the resource in your server `resources` folder and `ensure` it after `uiprompt`
 - Give permissions: `exec @spooner_plants/permissions.cfg` in server.cfg. By default only `group.admin` gets access (`add_ace group.admin spooner allow`); everyone else is denied by the server (the `spooner.view` and per-action aces are checked server side). Add admins with `add_principal identifier.<id> group.admin`
 
 # Plants export notes (RedM)
-- Exports a `PropInstanceList` per archetype (ymap flags 0, contentFlags 1088), never `CEntityDef`
-- List values (lodDist, InstanceLodDist, flags, ScaleRange) follow vanilla lists of the same plant kind (tree, sapling, bush, crop, rock, debris, weed), picked from the archetype name; edit them in `config.lua` (`Config.PlantLists`, `Config.PlantKindPatterns`). Unknown archetypes use the bush values and are printed in F8
-- Lists are split every 2,000 instances (vanilla RDR2 lists hold at most 2,047)
-- Only objects are exported (peds, vehicles and pickups are skipped)
+- One `PropInstanceList` per archetype (ymap flags 0, contentFlags 1088), never `CEntityDef` (vanilla plant archetypes do not render as entities in a ymap)
+- List values follow vanilla lists of the same plant kind, picked from the archetype name (`Config.PlantLists`, `Config.PlantKindPatterns`). Unknown archetypes use the bush values and are printed in F8
 - Instances have no collision of their own: give the ymap its own world collision (.ybn) if players must collide with them
 - Ship the ymap in a map resource (`this_is_a_map 'yes'`), one resource per map
-- Import (Ymap format) reads the `CEntityDef` entities of a normal ymap XML back into the spooner
-
-# More info
-- No GTAV Compatibility
-- Only compatible with entity type fragment.yft
-- Entity type Drawable.ydr spawn with no collision(tree, rock)
-- There are some small trees in fragment.yft
-- List of compatible entities coming soon
-- This is a WIP version, there may be crashes or glitches
-- If you want to share your progress(https://discord.gg/2jBHRDavjB)
+- Spawned plants of drawable type (.ydr: trees, rocks) have no collision while you place them
 
 # Requirements
-- [uiprompt](https://github.com/kibook/redm-uiprompt) (only required when using spooner on RedM)
-- Codex (https://discord.gg/codewalker)
+- [uiprompt](https://github.com/kibook/redm-uiprompt)
+- CodeX (https://discord.gg/codewalker)
 
 # Credits
 Kibook | (https://github.com/kibook) | Create Spooner
 
 LeonhardGottberg | (https://discord.gg/leonthecreator) | Create the rotation matrix ouput function (Spooner fork by LeonTheCreator)
 
-Zetafe | (https://discord.gg/j46xvZr85q) | Apply video how to use it; Plants edition (ymap import fix, vanilla values per plant type, admin-only permissions)
+Zetafe | (https://discord.gg/j46xvZr85q) | Apply video how to use it; Plants edition (plants-only scope, vanilla values per plant type, Plants import, admin-only permissions)
