@@ -29,17 +29,17 @@ Fork of [kibook/spooner](https://github.com/kibook/spooner) through LeonTheCreat
 # Plants export notes (RedM)
 - One `PropInstanceList` per archetype (ymap flags 0, contentFlags 1088), never `CEntityDef` (vanilla plant archetypes do not render as entities in a ymap)
 - List values follow vanilla lists of the same plant kind, picked from the archetype name (`Config.PlantLists`, `Config.PlantKindPatterns`). Unknown archetypes use the bush values and are printed in F8
-- Instances have no collision of their own: give the ymap its own world collision (.ybn) if players must collide with them
+- Instances have no collision of their own: give the ymap its own world collision (.ybn) if players must collide with them. Need the collision? YourMAPS can make it for you: open a ticket on our Discord (https://discord.gg/eSHjTc6KHW) and send the Plants XML you exported; we send back the world collision files (.ybn) for your map
 - Ship the ymap in a map resource (`this_is_a_map 'yes'`), one resource per map
 - Spawned plants of drawable type (.ydr: trees, rocks) have no collision while you place them
 
 # Requirements
 - [uiprompt](https://github.com/kibook/redm-uiprompt)
-- CodeX (https://discord.gg/codewalker)
+- CodeX by Dexyfex (https://discord.gg/codewalker)
 
 # Credits
 Kibook | (https://github.com/kibook) | Create Spooner
 
 LeonhardGottberg | (https://discord.gg/leonthecreator) | Create the rotation matrix ouput function (Spooner fork by LeonTheCreator)
 
-Zetafe | (https://discord.gg/j46xvZr85q) | Apply video how to use it; Plants edition (plants-only scope, vanilla values per plant type, Plants import, admin-only permissions)
+Zetafe | (https://discord.gg/eSHjTc6KHW) | Apply video how to use it; Plants edition (plants-only scope, vanilla values per plant type, Plants import, admin-only permissions)
