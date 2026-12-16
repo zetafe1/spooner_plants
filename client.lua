@@ -1824,10 +1824,14 @@ function RotationMatrix(w, x, y, z)
     return m1, m2, m3, m4, m5, m6, m7, m8, m9
 end
 
+-- Vanilla RDR2 PropInstanceLists hold at most 2,047 instances; bigger sets are split into more lists
+local MaxInstancesPerPropList = 2000
+
 function ConvertDatabaseToPlants(database)
     local minX, maxX, minY, maxY, minZ, maxZ
 
     local archetypeGroups = {}
+    local currentGroup = {}
 
     for entity, properties in pairs(database.spawn) do
         if properties.type == 3 then
@@ -1842,8 +1846,10 @@ function ConvertDatabaseToPlants(database)
             if not minZ or properties.z < minZ then minZ = properties.z end
             if not maxZ or properties.z > maxZ then maxZ = properties.z end
 
-            if not archetypeGroups[archetypeName] then
-                archetypeGroups[archetypeName] = {
+            local group = currentGroup[archetypeName]
+
+            if not group or #group.instances >= MaxInstancesPerPropList then
+                group = {
                     attributes = {
                         archetypeName = archetypeName,
                         flags = "1572864",
@@ -1862,9 +1868,11 @@ function ConvertDatabaseToPlants(database)
                     },
                     instances = {}
                 }
+                table.insert(archetypeGroups, group)
+                currentGroup[archetypeName] = group
             end
 
-            table.insert(archetypeGroups[archetypeName].instances, {
+            table.insert(group.instances, {
                 InstMat = {
                     m1, m2, m3, properties.x,
                     m4, m5, m6, properties.y,
@@ -1886,7 +1894,7 @@ function ConvertDatabaseToPlants(database)
     entitiesXml = entitiesXml .. '\t\t<ImapLink />\n'	
     entitiesXml = entitiesXml .. '\t\t<PropInstanceList itemType="rage__fwPropInstanceListDef">\n'
 
-    for archetypeName, group in pairs(archetypeGroups) do
+    for _, group in ipairs(archetypeGroups) do
         local minAABB = {x = math.huge, y = math.huge, z = math.huge}
         local maxAABB = {x = -math.huge, y = -math.huge, z = -math.huge}
         local safetyMargin = 5.0  -- Safety margin for AABB
@@ -1966,6 +1974,7 @@ function ConvertDatabaseToPlants(database)
 		entitiesXml = entitiesXml .. '\t\t\t\t\t\t0x0000000000000000\n'
 		entitiesXml = entitiesXml .. '\t\t\t\t\t\t0x0000000000000000\n'		
 		entitiesXml = entitiesXml .. '\t\t\t\t\t</Bitset>\n'		
+		entitiesXml = entitiesXml .. '\t\t\t\t\t<CellSize value="0" />\n'
 		entitiesXml = entitiesXml .. '\t\t\t\t\t<GridSizeX value="0" />\n'
  		entitiesXml = entitiesXml .. '\t\t\t\t\t<GridSizeY value="0" />\n'
 		entitiesXml = entitiesXml .. '\t\t\t\t\t<RowSpan value="0" />\n'		
@@ -2099,64 +2108,66 @@ function RestoreDbs(content)
 end
 
 local function loadYmap(xml)
-    local curElem, isEntity
+	local curElem, isEntity
 
-    local db = {}
-    local i = 0
-    local key = "0"
+	local db = {}
+	local i = 0
+	local key = "0"
 
-    local parser = SLAXML:parser {
-        startElement = function(name, nsURI, nsPrefix)
-            curElem = name
-            if name == "Item" and nsURI == "CEntityDef" then
-                isEntity = true
-                db[key] = {
-                    quaternion = {},
-                    x = 0.0,
-                    y = 0.0,
-                    z = 0.0,
-                    pitch = 0.0,
-                    roll = 0.0,
-                    yaw = 0.0
-                }
-            end
-        end,
-        attribute = function(name, value, nsURI, nsPrefix)
-            if isEntity then
-                if name == "x" or name == "y" or name == "z" then
-                    db[key][name] = tonumber(value) or 0.0
-                elseif name == "type" and value == "CEntityDef" then
-                    -- Already handled in startElement, no need to repeat
-                elseif name == "value" and curElem == "flags" then
-                    local intValue = tonumber(value) or 0
-                    db[key].isFrozen = (intValue & 32) == 32
-                end
-            end
-        end,
-        closeElement = function(name, nsURI)
-            if isEntity and name == "Item" and nsURI == "CEntityDef" then
-                isEntity = false
-                i = i + 1
-                key = tostring(i)
-            end
-            curElem = nil
-        end,
-        text = function(text, cdata)
-            if isEntity then
-                if curElem == "archetypeName" then
-                    db[key].name = text
-                    db[key].model = GetHashKey(text)  -- Assuming GetHashKey is defined elsewhere
-                end
-            end
-        end
-    }
+	local parser = SLAXML:parser {
+		startElement = function(name, nsURI, nsPrefix)
+			curElem = name
+		end,
+		attribute = function(name, value, nsURI, nsPrefix)
+			if name == "type" and value == "CEntityDef" then
+				isEntity = true
+				db[key] = {
+					quaternion = {},
+					x = 0.0,
+					y = 0.0,
+					z = 0.0,
+					pitch = 0.0,
+					roll = 0.0,
+					yaw = 0.0
+				}
+			elseif isEntity and curElem == "position" then
+				value = (tonumber(value) or 0) + 0.0
+				if name == "x" then
+					db[key].x = value
+				elseif name == "y" then
+					db[key].y = value
+				elseif name == "z" then
+					db[key].z = value
+				end
+			elseif isEntity and curElem == "rotation" then
+				db[key].quaternion[name] = (tonumber(value) or 0) + 0.0
+			elseif isEntity and curElem == "flags" and name == "value" then
+				value = tonumber(value) or 0
+				db[key].isFrozen = (value & 32) == 32
+			end
+		end,
+		closeElement = function(name, nsURI)
+			if isEntity and name == "Item" then
+				isEntity = false
+				i = i + 1
+				key = tostring(i)
+			end
+			curElem = nil
+		end,
+		text = function(text, cdata)
+			if isEntity then
+				if curElem == "archetypeName" then
+					db[key].name = text
+					db[key].model = GetHashKey(text)
+				end
+			end
+		end
+	}
 
-    parser:parse(xml, {stripWhitespace = true})
+	parser:parse(xml, {stripWhitespace=true})
 
-    -- Assuming LoadDatabase is defined elsewhere and accepts the 'db' table
-    LoadDatabase(db, false, false)
+	LoadDatabase(db, false, false)
 end
-
 
 function ExportDatabase(format)
 	UpdateDatabase()

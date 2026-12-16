@@ -75,4 +75,7 @@ else
 	print("WARNING: spooner has not been configured. Please edit fxmanifest.lua and set the gameName variable.")
 end
 
-client_script "client.lua"
+client_scripts {
+	"slaxml.lua",
+	"client.lua"
+}

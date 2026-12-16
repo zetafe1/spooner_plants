@@ -2418,7 +2418,7 @@ window.addEventListener('load', function() {
 		
 		switch (this.value) {
 			case 'ymap':
-				importButton.disabled = true;
+				importButton.disabled = false;
 				break;
 			case 'plants':
 				importButton.disabled = true;
