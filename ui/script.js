@@ -1,10 +1,5 @@
 var peds = [];
 var objects = [];
-var scenarios = [];
-var weapons = [];
-var animations = {};
-var walkStyleBases = [];
-var walkStyles = [];
 
 var lastSpawnMenu = -1;
 
@@ -13,11 +8,6 @@ var propertiesMenuUpdate;
 const favouriteTypes = [
 	'peds',
 	'objects',
-	'scenarios',
-	'animations',
-	'weapons',
-	'walkStyles',
-	'playerModels'
 ];
 
 var favourites = {};
@@ -276,68 +266,6 @@ function closeObjectMenu(selected) {
 	}
 }
 
-function performScenario(scenario) {
-	document.querySelectorAll('#scenario-list .object').forEach(e => {
-		if (favourites.scenarios[e.getAttribute('data-scenario')]) {
-			e.className = 'object favourite';
-		} else {
-			e.className = 'object';
-		}
-	});
-	scenario.className = 'object selected';
-
-	sendMessage('performScenario', {
-		handle: currentEntity(),
-		scenario: scenario.getAttribute('data-scenario')
-	});
-}
-
-function giveWeapon(weapon) {
-	sendMessage('giveWeapon', {
-		handle: currentEntity(),
-		weapon: weapon.getAttribute('data-model')
-	});
-}
-
-function playAnimation(animation) {
-	document.querySelectorAll('#animation-list .object').forEach(e => {
-		if (favourites.animations[e.getAttribute('data-dict') + ': ' + e.getAttribute('data-name')]) {
-			e.className = 'object favourite';
-		} else {
-			e.className = 'object';
-		}
-	});
-	animation.className = 'object selected';
-
-	sendMessage('playAnimation', {
-		handle: currentEntity(),
-		dict: animation.getAttribute('data-dict'),
-		name: animation.getAttribute('data-name'),
-		blendInSpeed: parseFloat(document.querySelector('#animation-blend-in-speed').value),
-		blendOutSpeed: parseFloat(document.querySelector('#animation-blend-out-speed').value),
-		duration: parseInt(document.querySelector('#animation-duration').value),
-		flag: parseInt(document.querySelector('#animation-flag').value),
-		playbackRate: parseFloat(document.querySelector('#animation-playback-rate').value)
-	});
-}
-
-function setWalkStyle(selected) {
-	sendMessage('setWalkStyle', {
-		handle: currentEntity(),
-		base: selected.getAttribute('data-base'),
-		style: selected.getAttribute('data-style')
-	});
-
-	document.querySelectorAll('#walk-style-list .object').forEach(e => {
-		if (favourites.walkStyles[e.getAttribute('data-base') + ': ' + e.getAttribute('data-style')]) {
-			e.className = 'object favourite';
-		} else {
-			e.className = 'object';
-		}
-	});
-	selected.className = 'object selected';
-}
-
 function favouriteOnClick(event) {
 	removeFavourite(this);
 }
@@ -419,69 +347,6 @@ function populatePedList(filter) {
 	});
 }
 
-function setPlayerModel(modelName) {
-	sendMessage('setPlayerModel', {
-		modelName: modelName
-	}).then(resp => resp.json()).then(resp => {
-		document.getElementById('properties-menu-entity-id').setAttribute('data-handle', resp.handle);
-		clearInterval(propertiesMenuUpdate);
-		propertiesMenuUpdate = setInterval(function() {
-			sendUpdatePropertiesMenuMessage(resp.handle, false);
-		}, 500);
-	});
-}
-
-function populatePlayerModelList(filter) {
-	var pedList = document.getElementById('player-model-list');
-	var favsOnly = document.getElementById('favourite-player-models').hasAttribute('data-active');
-
-	pedList.innerHTML = '';
-
-	peds.forEach(name => {
-		var isFav = favourites.playerModels[name];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || name.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-model', name);
-			div.setAttribute('data-favourite-type', 'playerModels');
-			div.setAttribute('data-favourite-name', name);
-
-			div.innerHTML = name;
-
-			div.addEventListener('click', function(event) {
-				pedList.querySelectorAll('.object').forEach(e => {
-					if (favourites.playerModels[e.getAttribute('data-model')]) {
-						e.className = 'object favourite';
-					} else {
-						e.className = 'object';
-					}
-				});
-				this.className = 'object selected';
-				setPlayerModel(this.getAttribute('data-model'));
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			pedList.appendChild(div);
-		}
-	});
-}
-
 function populateObjectList(filter) {
 	var objectList = document.getElementById('object-list');
 	var favsOnly = document.getElementById('favourite-objects').hasAttribute('data-active');
@@ -525,163 +390,6 @@ function populateObjectList(filter) {
 	});
 }
 
-function populateScenarioList(filter) {
-	var scenarioList = document.getElementById('scenario-list');
-	var favsOnly = document.getElementById('favourite-scenarios').hasAttribute('data-active');
-
-	scenarioList.innerHTML = '';
-
-	scenarios.forEach(scenario => {
-		var isFav = favourites.scenarios[scenario];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || scenario.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-scenario', scenario);
-			div.setAttribute('data-favourite-type', 'scenarios');
-			div.setAttribute('data-favourite-name', scenario);
-
-			div.innerHTML = scenario;
-
-			div.addEventListener('click', function(event) {
-				performScenario(this);
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			scenarioList.appendChild(div);
-		}
-	});
-}
-
-function populateWeaponList(filter) {
-	var weaponList = document.getElementById('weapon-list');
-	var favsOnly = document.getElementById('favourite-weapons').hasAttribute('data-active');
-
-	weaponList.innerHTML = '';
-
-	weapons.forEach(weapon => {
-		var isFav = favourites.weapons[weapon];
-
-		if (favsOnly && !isFav) {
-			return;
-		}
-
-		if (!filter || filter == '' || weapon.toLowerCase().includes(filter.toLowerCase())) {
-			var div = document.createElement('div');
-
-			if (isFav) {
-				div.className = 'object favourite';
-			} else {
-				div.className = 'object';
-			}
-
-			div.setAttribute('data-model', weapon);
-			div.setAttribute('data-favourite-type', 'weapons');
-			div.setAttribute('data-favourite-name', weapon);
-
-			div.innerHTML = weapon;
-
-			div.addEventListener('click', function(event) {
-				giveWeapon(this);
-			});
-
-			if (isFav) {
-				div.addEventListener('contextmenu', favouriteOnClick);
-			} else {
-				div.addEventListener('contextmenu', nonFavouriteOnClick);
-			}
-
-			weaponList.appendChild(div);
-		}
-	});
-}
-
-function populateAnimationList(filter) {
-	var animationList = document.getElementById('animation-list');
-	var animationMaxResults = parseInt(document.getElementById('animation-search-max-results').value);
-	var favsOnly = document.getElementById('favourite-animations').hasAttribute('data-active');
-
-	animationList.innerHTML = '';
-
-	var results = [];
-
-	Object.keys(animations).forEach(dict => {
-		animations[dict].forEach(name => {
-			var label = dict + ': ' + name;
-
-			if (favsOnly && !favourites.animations[label]) {
-				return;
-			}
-
-			if (!filter || filter == '' || label.toLowerCase().includes(filter.toLowerCase())) {
-				results.push({
-					label: label,
-					dict: dict,
-					name: name
-				})
-			}
-		});
-	});
-
-	results.sort(function(a, b) {
-		if (a.label < b.label) {
-			return -1;
-		}
-		if (a.label > b.label) {
-			return 1;
-		}
-		return 0;
-	});
-
-	document.getElementById('animation-search-total-results').innerHTML = results.length;
-
-	for (var i = 0; i < results.length && i < animationMaxResults; ++i) {
-		var isFav = favourites.animations[results[i].label];
-
-		var div = document.createElement('div');
-
-		if (isFav) {
-			div.className = 'object favourite';
-		} else {
-			div.className = 'object';
-		}
-
-		div.setAttribute('data-dict', results[i].dict);
-		div.setAttribute('data-name', results[i].name);
-		div.setAttribute('data-favourite-type', 'animations');
-		div.setAttribute('data-favourite-name', results[i].label);
-
-		div.innerHTML = results[i].label;
-
-		div.addEventListener('click', function() {
-			playAnimation(this);
-		});
-
-		if (isFav) {
-			div.addEventListener('contextmenu', favouriteOnClick);
-		} else {
-			div.addEventListener('contextmenu', nonFavouriteOnClick);
-		}
-
-		animationList.appendChild(div);
-	}
-}
-
 function populateBoneNameList() {
 	var boneList = document.getElementById('attachment-bone-name');
 
@@ -692,53 +400,6 @@ function populateBoneNameList() {
 		option.value = bone;
 		option.innerHTML = bone;
 		boneList.appendChild(option);
-	});
-}
-
-function populateWalkStyleList(filter) {
-	var walkStyleList = document.getElementById('walk-style-list');
-	var favsOnly = document.getElementById('favourite-walk-styles').hasAttribute('data-active');
-
-	walkStyleList.innerHTML = '';
-
-	walkStyleBases.forEach(base => {
-		walkStyles.forEach(style => {
-			var name = base + ': ' + style;
-			var isFav = favourites.walkStyles[name];
-
-			if (favsOnly && !isFav) {
-				return;
-			}
-
-			if (!filter || filter == '' || name.toLowerCase().includes(filter.toLowerCase())) {
-				var div = document.createElement('div');
-
-				if (isFav) {
-					div.className = 'object favourite';
-				} else {
-					div.className = 'object';
-				}
-
-				div.setAttribute('data-base', base);
-				div.setAttribute('data-style', style);
-				div.setAttribute('data-favourite-type', 'walkStyles');
-				div.setAttribute('data-favourite-name', name);
-
-				div.innerHTML = name;
-
-				div.addEventListener('click', function(event) {
-					setWalkStyle(this);
-				});
-
-				if (isFav) {
-					div.addEventListener('contextmenu', favouriteOnClick);
-				} else {
-					div.addEventListener('contextmenu', nonFavouriteOnClick);
-				}
-
-				walkStyleList.appendChild(div);
-			}
-		});
 	});
 }
 
@@ -934,11 +595,7 @@ function updatePropertiesMenu(data) {
 	}
 
 	if (properties.isInGroup) {
-		document.querySelector('#properties-add-to-group').style.display = 'none';
-		document.querySelector('#properties-remove-from-group').style.display = 'block';
 	} else {
-		document.querySelector('#properties-remove-from-group').style.display = 'none';
-		document.querySelector('#properties-add-to-group').style.display = 'block';
 	}
 
 	if (properties.collisionDisabled) {
@@ -1013,7 +670,6 @@ function openPropertiesMenu(data) {
 
 function closePropertiesMenu(loseFocus) {
 	document.querySelector('#properties-menu').style.display = 'none';
-	document.querySelector('#ped-options-menu').style.display = 'none';
 
 	clearInterval(propertiesMenuUpdate);
 
@@ -1189,6 +845,7 @@ function updatePermissions(data) {
 	var permissions = JSON.parse(data.permissions);
 
 	document.getElementById('spawn-menu-peds').disabled = !permissions.spawn.ped;
+	document.getElementById('spawn-menu-peds').parentElement.style.display = permissions.spawn.ped ? 'block' : 'none';
 	document.getElementById('spawn-menu-objects').disabled = !permissions.spawn.object;
 	document.querySelectorAll('.spawn-by-name').forEach(e => e.disabled = !permissions.spawn.byName);
 
@@ -1214,23 +871,6 @@ function updatePermissions(data) {
 	document.getElementById('properties-collision-on').disabled = !permissions.properties.collision;
 	document.getElementById('properties-clone').disabled = !permissions.properties.clone;
 	document.getElementById('properties-attach').disabled = !permissions.properties.attachments;
-	document.getElementById('properties-player-model').disabled = !permissions.properties.ped.changeModel;
-	document.getElementById('properties-outfit').disabled = !permissions.properties.ped.outfit;
-	document.getElementById('properties-add-to-group').disabled = !permissions.properties.ped.group;
-	document.getElementById('properties-remove-from-group').disabled = !permissions.properties.ped.group;
-	document.getElementById('properties-scenario').disabled = !permissions.properties.ped.scenario;
-	document.getElementById('properties-animation').disabled = !permissions.properties.ped.animation;
-	document.getElementById('properties-clear-ped-tasks').disabled = !permissions.properties.ped.clearTasks;
-	document.getElementById('properties-clear-ped-tasks-immediately').disabled = !permissions.properties.ped.clearTasks;
-	document.getElementById('properties-give-weapon').disabled = !permissions.properties.ped.weapon;
-	document.getElementById('properties-remove-all-weapons').disabled = !permissions.properties.ped.weapon;
-	document.getElementById('properties-set-on-mount').disabled = !permissions.properties.ped.mount;
-	document.getElementById('properties-resurrect-ped').disabled = !permissions.properties.ped.resurrect;
-	document.getElementById('properties-ai-on').disabled = !permissions.properties.ped.ai;
-	document.getElementById('properties-ai-off').disabled = !permissions.properties.ped.ai;
-	document.getElementById('properties-knock-off-props').disabled = !permissions.properties.ped.knockOffProps;
-	document.getElementById('properties-clone-ped').disabled = !permissions.properties.clone;
-	document.getElementById('properties-clone-to-target').disabled = !permissions.properties.ped.cloneToTarget;
 	document.getElementById('properties-register-as-networked').disabled = !permissions.properties.registerAsNetworked;
 	document.getElementById('add-to-db-btn').disabled = permissions.maxEntities || !permissions.modify.other;
 }
@@ -1239,115 +879,12 @@ function currentEntity() {
 	return parseInt(document.querySelector('#properties-menu-entity-id').getAttribute('data-handle'));
 }
 
-function openEntitySelect(menuId, onEntitySelect, ignoreEntity) {
-	var menu = document.getElementById(menuId);
-
-	var entitySelect = document.getElementById('entity-select-menu');
-	entitySelect.innerHTML = '';
-
-	var entitySelectClose = document.createElement('button');
-	entitySelectClose.innerHTML = 'Back';
-	entitySelectClose.addEventListener('click', event => {
-		entitySelect.style.display = 'none';
-		menu.style.display = 'flex';
-	});
-
-	var entitySelectList = document.createElement('div');
-	entitySelectList.className = 'list';
-
-	sendMessage('getDatabase', {}).then(resp => resp.json()).then(resp => {
-		var database = JSON.parse(resp.database);
-
-		Object.keys(database).forEach(key => {
-			var handle = parseInt(key);
-
-			if (handle != ignoreEntity) {
-				var div = document.createElement('div');
-				div.className = 'object';
-
-				div.innerHTML = entityDisplayName(handle, database[key]);
-
-				div.addEventListener('click', event => {
-					onEntitySelect(handle);
-					entitySelect.style.display = 'none';
-					menu.style.display = 'flex';
-				});
-
-				entitySelectList.appendChild(div);
-			}
-		});
-
-		entitySelect.appendChild(entitySelectList);
-		entitySelect.appendChild(entitySelectClose);
-
-		menu.style.display = 'none';
-		entitySelect.style.display = 'flex';
-	});
-}
-
 function showControls() {
 	document.getElementById('controls').style.display = 'flex';
 }
 
 function hideControls() {
 	document.getElementById('controls').style.display = 'none';
-}
-
-function populatePedConfigFlagsList(flags) {
-	var configFlagsList = document.getElementById('config-flags-list');
-
-	configFlagsList.innerHTML = '';
-
-	Object.keys(flags).forEach(key => {
-		var flag = flags[key];
-
-		var div = document.createElement('div');
-		if (flag.value) {
-			div.className = 'config-flag on';
-		} else {
-			div.className = 'config-flag off';
-		}
-
-		var flagDiv = document.createElement('div');
-		flagDiv.className = 'config-flag-number';
-		flagDiv.innerHTML = key;
-
-		var descrDiv = document.createElement('div');
-		descrDiv.className = 'config-flag-descr';
-		descrDiv.innerHTML = flag.descr;
-
-		var setDiv = document.createElement('div');
-		setDiv.className = 'config-flag-set';
-
-		var setButton = document.createElement('button');
-		if (flag.value) {
-			setButton.innerHTML = '<i class="fas fa-toggle-on"></i>';
-			setButton.addEventListener('click', event => {
-				sendMessage('setPedConfigFlag', {
-					handle: currentEntity(),
-					flag: parseInt(key),
-					value: false
-				}).then(resp => resp.json()).then(resp => populatePedConfigFlagsList(resp));
-			});
-		} else {
-			setButton.innerHTML = '<i class="fas fa-toggle-off"></i>';
-			setButton.addEventListener('click', event => {
-				sendMessage('setPedConfigFlag', {
-					handle: currentEntity(),
-					flag: parseInt(key),
-					value: true
-				}).then(resp => resp.json()).then(resp => populatePedConfigFlagsList(resp));
-			});
-		}
-
-		setDiv.appendChild(setButton);
-
-		div.appendChild(flagDiv);
-		div.appendChild(descrDiv);
-		div.appendChild(setDiv);
-
-		configFlagsList.appendChild(div);
-	});
 }
 
 window.addEventListener('message', function(event) {
@@ -1402,26 +939,12 @@ window.addEventListener('load', function() {
 
 		peds = JSON.parse(resp.peds);
 		populatePedList();
-		populatePlayerModelList();
 
 		objects = JSON.parse(resp.objects);
 		populateObjectList();
 
-		scenarios = JSON.parse(resp.scenarios);
-		populateScenarioList();
-
-		weapons = JSON.parse(resp.weapons);
-		populateWeaponList();
-
-		animations = JSON.parse(resp.animations);
-		populateAnimationList();
-
 		bones = JSON.parse(resp.bones);
 		populateBoneNameList();
-
-		walkStyleBases = JSON.parse(resp.walkStyleBases);
-		walkStyles = JSON.parse(resp.walkStyles);
-		populateWalkStyleList();
 
 		document.querySelectorAll('.adjust-speed').forEach(e => e.value = resp.adjustSpeed);
 		document.querySelectorAll('.adjust-input').forEach(e => e.step = resp.adjustSpeed);
@@ -1434,9 +957,6 @@ window.addEventListener('load', function() {
 		populatePedList(this.value);
 	});
 
-	document.querySelector('#player-model-search-filter').addEventListener('input', function(event) {
-		populatePlayerModelList(this.value);
-	});
 
 
 	document.querySelector('#object-search-filter').addEventListener('input', function(event) {
@@ -1452,9 +972,6 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#player-model-spawn-by-name').addEventListener('click', function(event) {
-		setPlayerModel(document.querySelector('#player-model-search-filter').value);
-	});
 
 
 	document.querySelector('#object-spawn-by-name').addEventListener('click', function(event) {
@@ -1471,10 +988,6 @@ window.addEventListener('load', function() {
 		closePedMenu();
 	});
 
-	document.getElementById('player-model-menu-close-btn').addEventListener('click', function(event) {
-		document.querySelector('#player-model-menu').style.display = 'none';
-		document.querySelector('#ped-options-menu').style.display = 'flex';
-	});
 
 
 	document.querySelector('#object-menu-close-btn').addEventListener('click', function(event) {
@@ -1767,50 +1280,13 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#properties-scenario').addEventListener('click', function(event) {
-		document.querySelector('#ped-options-menu').style.display = 'none';
-		document.querySelector('#scenario-menu').style.display = 'flex';
-	});
 
-	document.querySelector('#scenario-menu-close').addEventListener('click', function(event) {
-		document.querySelector('#scenario-menu').style.display = 'none';
-		document.querySelector('#ped-options-menu').style.display = 'flex';
-	});
 
-	document.querySelector('#scenario-search-filter').addEventListener('input', function(event) {
-		populateScenarioList(this.value);
-	});
 
-	document.querySelector('#properties-clear-ped-tasks').addEventListener('click', function(event) {
-		sendMessage('clearPedTasks', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#properties-clear-ped-tasks-immediately').addEventListener('click', function(event) {
-		sendMessage('clearPedTasksImmediately', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#properties-outfit').addEventListener('input', function(event) {
-		sendMessage('setOutfit', {
-			handle: currentEntity(),
-			outfit: parseInt(this.value)
-		});
-	});
 
-	document.querySelector('#properties-add-to-group').addEventListener('click', function(event) {
-		sendMessage('addToGroup', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#properties-remove-from-group').addEventListener('click', function(event) {
-		sendMessage('removeFromGroup', {
-			handle: currentEntity()
-		});
-	});
 
 	document.querySelector('#properties-collision-on').addEventListener('click', function(event) {
 		sendMessage('collisionOn', {
@@ -1824,43 +1300,14 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.querySelector('#properties-ped-options').addEventListener('click', function(event) {
-		document.querySelector('#properties-menu').style.display = 'none';
-		document.querySelector('#ped-options-menu').style.display = 'flex';
-	});
-
-	document.querySelector('#ped-options-menu-close').addEventListener('click', function(event) {
-		document.querySelector('#ped-options-menu').style.display = 'none';
-		document.querySelector('#properties-menu').style.display = 'flex';
-	});
 
 
 
-	document.querySelector('#properties-give-weapon').addEventListener('click', function(event) {
-		document.querySelector('#ped-options-menu').style.display = 'none';
-		document.querySelector('#weapon-menu').style.display = 'flex';
-	});
 
-	document.querySelector('#weapon-search-filter').addEventListener('input', function(event) {
-		populateWeaponList(this.value);
-	});
 
-	document.querySelector('#properties-remove-all-weapons').addEventListener('click', function(event) {
-		sendMessage('removeAllWeapons', {
-			handle: currentEntity()
-		});
-	});
 
-	document.querySelector('#weapon-menu-close').addEventListener('click', function(event) {
-		document.querySelector('#weapon-menu').style.display = 'none';
-		document.querySelector('#ped-options-menu').style.display = 'flex';
-	});
 
-	document.querySelector('#properties-resurrect-ped').addEventListener('click', function(event) {
-		sendMessage('resurrectPed', {
-			handle: currentEntity()
-		});
-	});
+
 
 
 
@@ -1899,61 +1346,17 @@ window.addEventListener('load', function() {
 
 
 
-	document.querySelector('#properties-ai-on').addEventListener('click', function(event) {
-		sendMessage('aiOn', {
-			handle: currentEntity()
-		});
-	});
-
-	document.querySelector('#properties-ai-off').addEventListener('click', function(event) {
-		sendMessage('aiOff', {
-			handle: currentEntity()
-		});
-	});
-
-	document.querySelector('#properties-animation').addEventListener('click', function(event) {
-		document.querySelector('#ped-options-menu').style.display = 'none';
-		document.querySelector('#animation-menu').style.display = 'flex';
-	});
-
-	document.querySelector('#animation-menu-close').addEventListener('click', function(event) {
-		document.querySelector('#animation-menu').style.display = 'none';
-		document.querySelector('#ped-options-menu').style.display = 'flex';
-	});
-
-	document.querySelector('#animation-search-filter').addEventListener('input', function(event) {
-		populateAnimationList(this.value);
-	});
-
-	document.querySelector('#animation-search-max-results').addEventListener('input', function(event) {
-		populateAnimationList(document.querySelector('#animation-search-filter').value)
-	});
 
 
-	document.getElementById('properties-player-model').addEventListener('click', function(event) {
-		document.querySelector('#ped-options-menu').style.display = 'none';
-		document.querySelector('#player-model-menu').style.display = 'flex';
-	});
 
-	document.getElementById('properties-knock-off-props').addEventListener('click', function(event) {
-		sendMessage('knockOffProps', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('walk-style-search-filter').addEventListener('input', function(event) {
-		populateWalkStyleList(this.value);
-	});
 
-	document.getElementById('properties-walk-style').addEventListener('click', function(event) {
-		document.getElementById('ped-options-menu').style.display = 'none';
-		document.getElementById('walk-style-menu').style.display = 'flex';
-	});
 
-	document.getElementById('walk-style-menu-close').addEventListener('click', function(event) {
-		document.getElementById('walk-style-menu').style.display = 'none';
-		document.getElementById('ped-options-menu').style.display = 'flex';
-	});
+
+
+
+
+
 
 	document.getElementById('store-deleted').addEventListener('input', function(event) {
 		sendMessage('setStoreDeleted', {
@@ -1961,41 +1364,9 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.getElementById('properties-clone-to-target').addEventListener('click', function(event) {
-		var handle = currentEntity();
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('clonePedToTarget', {
-				handle: handle,
-				target: entity
-			});
-		}, handle);
-	});
 
-	document.getElementById('properties-look-at-entity').addEventListener('click', function(event) {
-		var handle = currentEntity();
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('lookAtEntity', {
-				handle: handle,
-				target: entity
-			});
-		}, handle);
-	});
 
-	document.getElementById('properties-clear-look-at').addEventListener('click', function(event) {
-		sendMessage('clearLookAt', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('properties-set-on-mount').addEventListener('click', function(event) {
-		var handle = currentEntity();
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('setOnMount', {
-				handle: handle,
-				entity: entity
-			});
-		}, handle);
-	});
 
 
 	document.getElementById('properties-register-as-networked').addEventListener('click', function(event) {
@@ -2023,21 +1394,6 @@ window.addEventListener('load', function() {
 				break;
 			case 'favourite-objects':
 				populateObjectList(document.getElementById('object-search-filter').value);
-				break;
-			case 'favourite-player-models':
-				populatePlayerModelList(document.getElementById('player-model-search-filter').value);
-				break;
-			case 'favourite-weapons':
-				populateWeaponList(document.getElementById('weapon-search-filter').value);
-				break;
-			case 'favourite-scenarios':
-				populateScenarioList(document.getElementById('scenario-search-filter').value);
-				break;
-			case 'favourite-animations':
-				populateAnimationList(document.getElementById('animation-search-filter').value);
-				break;
-			case 'favourite-walk-styles':
-				populateWalkStyleList(document.getElementById('walk-style-search-filter').value);
 				break;
 		}
 	}));
@@ -2067,18 +1423,7 @@ window.addEventListener('load', function() {
 		}
 	});
 
-	document.getElementById('properties-clean').addEventListener('click', function(event) {
-		sendMessage('cleanPed', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('properties-scale').addEventListener('input', function(event) {
-		sendMessage('setScale', {
-			handle: currentEntity(),
-			scale: parseFloat(this.value)
-		});
-	});
 
 	document.getElementById('properties-select').addEventListener('click', function(event) {
 		sendMessage('selectEntity', {
@@ -2086,64 +1431,13 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.getElementById('properties-clone-ped').addEventListener('click', function(event) {
-		sendMessage('clonePed', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('properties-config-flags').addEventListener('click', function(event) {
-		sendMessage('getPedConfigFlags', {
-			handle: currentEntity()
-		}).then(resp => resp.json()).then(resp => {
-			populatePedConfigFlagsList(resp);
-			document.getElementById('ped-options-menu').style.display = 'none';
-			document.getElementById('config-flags-menu').style.display = 'flex';
-		});
-	});
 
-	document.getElementById('close-config-flags-menu').addEventListener('click', function(event) {
-		document.getElementById('config-flags-menu').style.display = 'none';
-		document.getElementById('ped-options-menu').style.display = 'flex';
-	});
 
-	document.getElementById('add-config-flag').addEventListener('click', function(event) {
-		var flag = parseInt(document.getElementById('config-flag').value);
 
-		sendMessage('setPedConfigFlag', {
-			handle: currentEntity(),
-			flag: flag,
-			value: true
-		}).then(resp => resp.json()).then(resp => populatePedConfigFlagsList(resp));
-	});
 
-	document.getElementById('animation-stop').addEventListener('click', function(event) {
-		sendMessage('clearPedTasks', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('scenario-stop').addEventListener('click', function(event) {
-		sendMessage('clearPedTasks', {
-			handle: currentEntity()
-		});
-	});
 
-	document.getElementById('properties-go-to-waypoint').addEventListener('click', function(event) {
-		sendMessage('goToWaypoint', {
-			handle: currentEntity()
-		});
-	});
-
-	document.getElementById('properties-go-to-entity').addEventListener('click', function(event) {
-		var handle = currentEntity();
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('pedGoToEntity', {
-				handle: handle,
-				entity: entity
-			});
-		}, handle);
-	});
 
 	document.getElementById('properties-focus').addEventListener('click', function(event) {
 		sendMessage('focusEntity', {
@@ -2207,14 +1501,4 @@ window.addEventListener('load', function() {
 		});
 	});
 
-	document.getElementById('properties-attack').addEventListener('click', function(event) {
-		let handle = currentEntity();
-
-		openEntitySelect('ped-options-menu', function(entity) {
-			sendMessage('attackPed', {
-				handle: handle,
-				ped: entity
-			});
-		}, handle);
-	});
 });

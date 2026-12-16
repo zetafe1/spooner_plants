@@ -13,7 +13,7 @@ AddEventHandler('spooner:init', function()
 	end
 
 	permissions.spawn = {}
-	permissions.spawn.ped = IsPlayerAceAllowed(source, 'spooner.spawn.ped')
+	permissions.spawn.ped = Config.EnablePedSpawn and IsPlayerAceAllowed(source, 'spooner.spawn.ped')
 	permissions.spawn.object = IsPlayerAceAllowed(source, 'spooner.spawn.object')
 	permissions.spawn.byName = IsPlayerAceAllowed(source, 'spooner.spawn.byName')
 

@@ -40,14 +40,9 @@ if gameName == "rdr3" then
 	client_script "@uiprompt/uiprompt.lua"
 
 	client_scripts {
-		"data/rdr3/animations.lua",
 		"data/rdr3/bones.lua",
 		"data/rdr3/plants.lua",
-		"data/rdr3/pedConfigFlags.lua",
-		"data/rdr3/peds.lua",
-		"data/rdr3/scenarios.lua",
-		"data/rdr3/walkstyles.lua",
-		"data/rdr3/weapons.lua"
+		"data/rdr3/peds.lua"
 	}
 elseif gameName == "gta5" then
 	files {

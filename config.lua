@@ -128,6 +128,9 @@ Config.RotateSpeed = 1.0
 -- Radar blip sprite for group members
 Config.GroupMemberBlipSprite = -214162151
 
+-- Ped spawning (only to check plant scale next to a ped). Off by default; also needs the spooner.spawn.ped ace
+Config.EnablePedSpawn = false
+
 -- Max entities that can be spawned at a time by players without spooner.noEntityLimit
 Config.MaxEntities = 10
 

@@ -636,6 +636,26 @@ local function startScenario(ped, scenario)
 	end
 end
 
+function AddToGroup(ped)
+	local group = GetPlayerGroup(PlayerId())
+	SetPedAsGroupMember(ped, group)
+	SetGroupSeparationRange(group, -1)
+	SetPedCanTeleportToGroupLeader(ped, group, true)
+	BlipAddForEntity(Config.GroupMemberBlipSprite, ped)
+end
+
+function TryClearTasks(handle)
+	if Permissions.properties.ped.clearTasks and CanModifyEntity(handle) then
+		RequestControl(handle)
+		ClearPedTasks(handle)
+
+		if Database[handle] then
+			Database[handle].scenario = nil
+			Database[handle].animation = nil
+		end
+	end
+end
+
 function SpawnPed(props)
 	if not Permissions.spawn.ped then
 		return nil
@@ -836,7 +856,7 @@ function Contains(list, item)
 end
 
 RegisterNUICallback('closePedMenu', function(data, cb)
-	if data.modelName and (Permissions.spawn.byName or Contains(Peds, data.modelName)) then
+	if Permissions.spawn.ped and data.modelName and (Permissions.spawn.byName or Contains(Peds, data.modelName)) then
 		CurrentSpawn = {
 			modelName = data.modelName,
 			type = 1
@@ -1399,12 +1419,7 @@ RegisterNUICallback('init', function(data, cb)
 	cb({
 		peds = json.encode(Peds),
 		objects = json.encode(Objects),
-		scenarios = json.encode(Scenarios),
-		weapons = json.encode(Weapons),
-		animations = json.encode(Animations),
 		bones = json.encode(bones),
-		walkStyleBases = json.encode(WalkStyleBases),
-		walkStyles = json.encode(WalkStyles),
 		adjustSpeed = AdjustSpeed,
 		rotateSpeed = RotateSpeed,
 		favourites = GetFavourites()
@@ -1479,14 +1494,6 @@ end)
 RegisterNUICallback('closeHelpMenu', function(data, cb)
 	SetNuiFocus(false, false)
 	cb({})
-end)
-
-RegisterNUICallback('attackPed', function(data, cb)
-	if Permissions.properties.ped.attack and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		TaskCombatPed(data.handle, data.ped)
-	end
-	cb {}
 end)
 
 function ConvertDatabaseToMapEditorXml(creator, database)
@@ -2099,89 +2106,6 @@ RegisterNUICallback('gravityOff', function(data, cb)
 	cb({})
 end)
 
-RegisterNUICallback('performScenario', function(data, cb)
-	if Permissions.properties.ped.scenario and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		startScenario(data.handle, data.scenario)
-
-		if Database[data.handle] then
-			Database[data.handle].animation = nil
-			Database[data.handle].scenario = data.scenario
-		end
-	end
-
-	cb({})
-end)
-
-function TryClearTasks(handle)
-	if Permissions.properties.ped.clearTasks and CanModifyEntity(handle) then
-		RequestControl(handle)
-		ClearPedTasks(handle)
-
-		if Database[handle] then
-			Database[handle].scenario = nil
-			Database[handle].animation = nil
-		end
-	end
-end
-
-RegisterNUICallback('clearPedTasks', function(data, cb)
-	TryClearTasks(data.handle)
-	cb({})
-end)
-
-RegisterNUICallback('clearPedTasksImmediately', function(data, cb)
-	if Permissions.properties.ped.clearTasks and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		ClearPedTasksImmediately(data.handle)
-
-		if Database[data.handle] then
-			Database[data.handle].scenario = nil
-			Database[data.handle].animation = nil
-		end
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('setOutfit', function(data, cb)
-	if Permissions.properties.ped.outfit and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetPedOutfitPreset(data.handle, data.outfit)
-
-		if EntityIsInDatabase(data.handle) then
-			Database[data.handle].outfit = data.outfit
-		end
-	end
-
-	cb({})
-end)
-
-function AddToGroup(ped)
-	local group = GetPlayerGroup(PlayerId())
-	SetPedAsGroupMember(ped, group)
-	SetGroupSeparationRange(group, -1)
-	SetPedCanTeleportToGroupLeader(ped, group, true)
-	BlipAddForEntity(Config.GroupMemberBlipSprite, ped)
-end
-
-RegisterNUICallback('addToGroup', function(data, cb)
-	if Permissions.properties.ped.group and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		AddToGroup(data.handle)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('removeFromGroup', function(data, cb)
-	if Permissions.properties.ped.group and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		RemovePedFromGroup(data.handle)
-		RemoveBlip(GetBlipFromEntity(data.handle))
-	end
-	cb({})
-end)
-
 RegisterNUICallback('collisionOn', function(data, cb)
 	if Permissions.properties.collision and CanModifyEntity(data.handle) then
 		RequestControl(data.handle)
@@ -2194,50 +2118,6 @@ RegisterNUICallback('collisionOff', function(data, cb)
 	if Permissions.properties.collision and CanModifyEntity(data.handle) then
 		RequestControl(data.handle)
 		SetEntityCollision(data.handle, false, false)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('giveWeapon', function(data, cb)
-	if Permissions.properties.ped.weapon and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-
-		if Config.isRDR then
-			GiveWeaponToPed_2(data.handle, GetHashKey(data.weapon), 500, true, false, 0, false, 0.5, 1.0, 0, false, 0.0, false)
-		else
-			GiveWeaponToPed(data.handle, GetHashKey(data.weapon), 500, false, true)
-		end
-
-		if Database[data.handle] then
-			table.insert(Database[data.handle].weapons, data.weapon)
-		end
-	end
-	cb({})
-end)
-
-RegisterNUICallback('removeAllWeapons', function(data, cb)
-	if Permissions.properties.ped.weapon and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		RemoveAllPedWeapons(data.handle, true, true)
-
-		if Database[data.handle] then
-			Database[data.handle].weapons = {}
-		end
-	end
-	cb({})
-end)
-
-RegisterNUICallback('resurrectPed', function(data, cb)
-	if Permissions.properties.ped.resurrect and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		ResurrectPed(data.handle)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('setOnMount', function(data, cb)
-	if Permissions.properties.ped.mount and CanModifyEntity(data.handle) then
-		SetPedOnMount(data.handle, data.entity, -1, false)
 	end
 	cb({})
 end)
@@ -2293,94 +2173,8 @@ RegisterNUICallback('setLightsType', function(data, cb)
 	cb({})
 end)
 
-RegisterNUICallback('aiOn', function(data, cb)
-	if Permissions.properties.ped.ai and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetBlockingOfNonTemporaryEvents(data.handle, false)
-
-		if Database[data.handle] then
-			Database[data.handle].blockNonTemporaryEvents = false
-		end
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('aiOff', function(data, cb)
-	if Permissions.properties.ped.ai and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetBlockingOfNonTemporaryEvents(data.handle, true)
-
-		if Database[data.handle] then
-			Database[data.handle].blockNonTemporaryEvents = true
-		end
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('setPlayerModel', function(data, cb)
-	if Permissions.properties.ped.changeModel and data.modelName then
-		local model = GetHashKey(data.modelName)
-
-		if LoadModel(model) then
-			SetPlayerModel(PlayerId(), model, true)
-		end
-	end
-	cb({
-		handle = PlayerPedId()
-	})
-end)
-
-RegisterNUICallback('playAnimation', function(data, cb)
-	if Permissions.properties.ped.animation and CanModifyEntity(data.handle) then
-		local blendInSpeed = data.blendInSpeed and data.blendInSpeed * 1.0 or 1.0
-		local blendOutSpeed = data.blendOutSpeed and data.blendOutSpeed * 1.0 or 1.0
-		local duration = data.duration and data.duraction or -1
-		local flag = data.flag and data.flag or 1
-		local playbackRate = data.playbackRate and data.playbackRate * 1.0 or 0.0
-
-		RequestControl(data.handle)
-
-		local animation = {
-			dict = data.dict,
-			name = data.name,
-			blendInSpeed = blendInSpeed,
-			blendOutSpeed = blendOutSpeed,
-			duration = duration,
-			flag = flag,
-			playbackRate = playbackRate
-		}
-
-		if PlayAnimation(data.handle, animation) and Database[data.handle] then
-			Database[data.handle].animation = animation
-			Database[data.handle].scenario = nil
-		end
-	end
-
-	cb({})
-end)
-
 RegisterNUICallback('loadPermissions', function(data, cb)
 	cb(json.encode(Permissions))
-end)
-
-RegisterNUICallback('knockOffProps', function(data, cb)
-	if Permissions.properties.ped.knockOffProps and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		KnockOffPedProp(data.handle, true, true, true, true)
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('setWalkStyle', function(data, cb)
-	if Permissions.properties.ped.walkStyle and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		SetWalkStyle(data.handle, data.base, data.style)
-	end
-
-	cb({})
 end)
 
 RegisterNUICallback('setStoreDeleted', function(data, cb)
@@ -2389,33 +2183,6 @@ RegisterNUICallback('setStoreDeleted', function(data, cb)
 		DeletedEntities = {}
 	else
 		StoreDeleted = true
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('clonePedToTarget', function(data, cb)
-	if Permissions.properties.ped.cloneToTarget and CanModifyEntity(data.target) then
-		RequestControl(data.target)
-		ClonePedToTarget(data.handle, data.target)
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('lookAtEntity', function(data, cb)
-	if Permissions.properties.ped.lookAtEntity and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		TaskLookAtEntity(data.handle, data.target, -1)
-	end
-
-	cb({})
-end)
-
-RegisterNUICallback('clearLookAt', function(data, cb)
-	if Permissions.properties.ped.lookAtEntity and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		TaskClearLookAt(data.handle)
 	end
 
 	cb({})
@@ -2434,37 +2201,6 @@ RegisterNUICallback('saveFavourites', function(data, cb)
 	cb({})
 end)
 
-RegisterNUICallback('cleanPed', function(data, cb)
-	if Permissions.properties.ped.clean and CanModifyEntity(data.handle) then
-		RequestControl(data.handle)
-		ClearPedEnvDirt(data.handle)
-		ClearPedDamageDecalByZone(data.handle, 10, "ALL")
-		ClearPedBloodDamage(data.handle)
-	end
-	cb({})
-end)
-
-RegisterNUICallback('setScale', function(data, cb)
-	if Permissions.properties.ped.scale and CanModifyEntity(data.handle) then
-		local scale = data.scale or 1.0
-
-		if scale < 0.1 then
-			scale = 0.1
-		elseif scale > 10.0 then
-			scale = 10.0
-		end
-
-		RequestControl(data.handle)
-		SetPedScale(data.handle, scale + 0.0)
-
-		if Database[data.handle] then
-			Database[data.handle].scale = scale
-		end
-	end
-
-	cb({})
-end)
-
 RegisterNUICallback('selectEntity', function(data, cb)
 	if CanModifyEntity(data.handle) then
 		if AttachedEntity == data.handle then
@@ -2477,95 +2213,6 @@ RegisterNUICallback('selectEntity', function(data, cb)
 			AttachedEntity = data.handle
 		end
 	end
-	cb({})
-end)
-
-function TryClonePed(handle)
-	if Permissions.properties.ped.clone and CanModifyEntity(handle) then
-		RequestControl(handle)
-		local clone = CloneEntity(handle)
-		Citizen.Wait(500)
-		ClonePedToTarget(handle, clone)
-	end
-end
-
-RegisterNUICallback('clonePed', function(data, cb)
-	TryClonePed(data.handle)
-	cb({})
-end)
-
-function GetPedConfigFlagsWithDescr(ped)
-	local flags = GetPedConfigFlags(ped)
-
-	local flagsWithDescr = {}
-
-	for flag, value in pairs(flags) do
-		local descr = PedConfigFlags[flag]
-
-		if descr then
-			flagsWithDescr[tostring(flag)] = {descr = descr, value = value}
-		elseif value then
-			flagsWithDescr[tostring(flag)] = {descr = "", value = true}
-		end
-	end
-
-	return flagsWithDescr
-end
-
-RegisterNUICallback('getPedConfigFlags', function(data, cb)
-	cb(GetPedConfigFlagsWithDescr(data.handle))
-end)
-
-function TrySetPedConfigFlag(handle, flag, value)
-	if Permissions.properties.ped.configFlags and CanModifyEntity(handle) then
-		RequestControl(handle)
-		SetPedConfigFlag(handle, flag, value)
-	end
-end
-
-RegisterNUICallback('setPedConfigFlag', function(data, cb)
-	TrySetPedConfigFlag(data.handle, data.flag, data.value)
-	cb(GetPedConfigFlagsWithDescr(data.handle))
-end)
-
-function TryGoToWaypoint(handle)
-	if Permissions.properties.ped.goToWaypoint and CanModifyEntity(handle) then
-		RequestControl(handle)
-
-		local coords = GetWaypointCoords()
-		local groundZ = GetHeightmapBottomZForPosition(coords.x, coords.y)
-
-		local vehicle = GetVehiclePedIsIn(handle, false)
-
-		if vehicle == 0 then
-			TaskGoToCoordAnyMeans(handle, coords.x, coords.y, groundZ, 1.0, 0, 0, 0, 0.5)
-		else
-			TaskVehicleDriveToCoord(handle, vehicle, coords.x, coords.y, groundZ, 2.0, 0, GetEntityModel(vehicle), 67108864, 0.5, 0.0)
-		end
-	end
-end
-
-RegisterNUICallback('goToWaypoint', function(data, cb)
-	TryGoToWaypoint(data.handle)
-	cb({})
-end)
-
-function TryPedGoToEntity(handle, entity)
-	if Permissions.properties.ped.goToEntity and CanModifyEntity(handle) then
-		RequestControl(handle)
-
-		local vehicle = GetVehiclePedIsIn(handle, false)
-
-		if vehicle == 0 then
-			TaskGoToEntity(handle, entity, -1, 1.0, 1.0, 0.0, 0)
-		else
-			TaskVehicleDriveToCoord(handle, vehicle, GetEntityCoords(entity), 2.0, 0, GetEntityModel(vehicle), 67108864, 0.5, 0.0)
-		end
-	end
-end
-
-RegisterNUICallback('pedGoToEntity', function(data, cb)
-	TryPedGoToEntity(data.handle, data.entity)
 	cb({})
 end)
 
