@@ -437,37 +437,6 @@ textarea {
 	grid-column: 1 / 4;
 }
 
-#config-flags-list {
-	display: grid;
-	grid-template-columns: max-content auto max-content;
-	grid-gap: 0.5vh 0.5vw;
-	text-align: right;
-}
-
-.add-config-flag-container {
-	display: flex;
-}
-
-.config-flag {
-	display: contents;
-}
-
-.config-flag.off {
-	color: #555;
-}
-
-#config-flag-label {
-	padding-right: 0.25vw;
-}
-
-.config-flag-set button {
-	border: none;
-}
-
-#config-flag {
-	flex-grow: 1;
-}
-
 #add-to-db-options {
 	flex-grow: 1;
 }
