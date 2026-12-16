@@ -425,12 +425,7 @@
 		<div id="import-export-db">
 			<div id="import-export-controls">
 				<select id="import-export-format">
-					<option value="ymap">Ymap</option>
-					<option value="plants">Plants (WIP)</option>
-					<option value="spooner-db-json">Spooner DB JSON</option>
-					<option value="map-editor-xml">Map Editor XML</option>
-					<option value="propplacer">propplacer JSON</option>
-					<option value="backup">Spooner Backup</option>
+					<option value="plants">Plants (ymap XML)</option>
 				</select>
 				<input type="text" id="import-url" placeholder="Import from URL">
 				<button id="import-db">Import</button>
@@ -617,7 +612,7 @@
 				<p>Checking the <strong>Replace current DB</strong> box will replace your current database with the loaded database, rather than merging the two.</p>
 				<p>Checking the <strong>Save/Load deletions</strong> box will save what entities you delete, and delete them again when the database is loaded.</p>
 				<h3>Import/Export menu</h3>
-				<p>The <strong>Import/Export</strong> menu allows you to import and export databases in a number of different formats:</p>
+				<p>The <strong>Import/Export</strong> menu allows you to import and export your plants as ymap XML:</p>
 				<table>
 					<tr>
 						<th>Format</th>
@@ -626,45 +621,15 @@
 						<th>Import?</th>
 					</tr>
 					<tr>
-						<td>Ymap</td>
-						<td>Native map format used by GTA V/RDR2 (import reads CEntityDef entities)</td>
-						<td>Yes</td>
-						<td>Yes</td>
-					</tr>
-					<tr>
 						<td>Plants</td>
-						<td>WIP format for Plants</td>
-						<td>Yes</td>
-						<td>No</td>
-					</tr>
-					<tr>
-						<td>Spooner DB JSON</td>
-						<td>The native format used by the spooner</td>
-						<td>Yes</td>
-						<td>Yes</td>
-					</tr>
-					<tr>
-						<td>Map Editor XML</td>
-						<td>XML format used by the Lambdarevolution map editor and the objectloader resource</td>
-						<td>Yes</td>
-						<td>No</td>
-					</tr>
-					<tr>
-						<td>propplacer JSON</td>
-						<td>RedEM:RP propplacer JSON database</td>
-						<td>Yes</td>
-						<td>No</td>
-					</tr>
-					<tr>
-						<td>Spooner Backup</td>
-						<td>Backup of all spooner databases</td>
+						<td>Ymap XML for CodeX. Export writes one PropInstanceList per plant archetype (vanilla list values per plant type, see config.lua). Import reads PropInstanceList instances and CEntityDef entities of a ymap XML</td>
 						<td>Yes</td>
 						<td>Yes</td>
 					</tr>
 				</table>
 				<p>To export, select the desired format and click <strong>Export</strong>. The output will be displayed in the text box, and you can copy it to save it to an external file.</p>
 				<p>To import, paste the input into the text box, select the appropriate format, and click <strong>Import</strong>. Objects imported will be added to your current database.</p>
-				<p>Entering a URL of a JSON/XML file in the <strong>Import from URL</strong> field and clicking <strong>Import</strong> allows you to import from external web sources, such as pastebin.com, without needing to copy and paste. Be sure that the URL points to the raw version of the file when using such services.</p>
+				<p>Entering a URL of an XML file in the <strong>Import from URL</strong> field and clicking <strong>Import</strong> allows you to import from external web sources, such as pastebin.com, without needing to copy and paste. Be sure that the URL points to the raw version of the file when using such services.</p>
 			</div>
 			<div id="help-menu-controls">
 				<button id="help-menu-close-btn">Close</button>

@@ -1398,30 +1398,6 @@ window.addEventListener('load', function() {
 		}
 	}));
 	
-	document.getElementById('import-export-format').addEventListener('input', function(event) {
-		var importButton = document.getElementById('import-db');
-		
-		switch (this.value) {
-			case 'ymap':
-				importButton.disabled = false;
-				break;
-			case 'plants':
-				importButton.disabled = true;
-				break;
-			case 'spooner-db-json':
-				importButton.disabled = false;
-				break;
-			case 'map-editor-xml':
-				importButton.disabled = true;
-				break;
-			case 'propplacer':
-				importButton.disabled = true;
-				break;
-			case 'backup':
-				importButton.disabled = false;
-				break;
-		}
-	});
 
 
 

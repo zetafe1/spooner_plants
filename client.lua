@@ -1496,28 +1496,6 @@ RegisterNUICallback('closeHelpMenu', function(data, cb)
 	cb({})
 end)
 
-function ConvertDatabaseToMapEditorXml(creator, database)
-	local xml = '<?xml version="1.0"?>\n<Map>\n\t<MapMeta Creator="' .. creator .. '"/>\n'
-
-	for _, properties in ipairs(database.delete) do
-		xml = xml .. string.format('\t<DeletedObject Hash="%s" Position_x="%s" Position_y="%s" Position_z="%s"/>\n', properties.model, properties.x, properties.y, properties.z)
-	end
-
-	for entity, properties in pairs(database.spawn) do
-		if properties.type == 1 then
-			xml = xml .. string.format('\t<Ped Hash="%s" Position_x="%s" Position_y="%s" Position_z="%s" Rotation_x="%s" Rotation_y="%s" Rotation_z="%s" Preset="%d" Collision="%s" Visible="%s"/>\n', properties.model, properties.x, properties.y, properties.z, properties.pitch, properties.roll, properties.yaw, properties.outfit, properties.collisionDisabled and "false" or "true", properties.isVisible and "true" or "false")
-		elseif properties.type == 2 then
-			xml = xml .. string.format('\t<Vehicle Hash="%s" Position_x="%s" Position_y="%s" Position_z="%s" Rotation_x="%s" Rotation_y="%s" Rotation_z="%s" Collision="%s" Visible="%s"/>\n', properties.model, properties.x, properties.y, properties.z, properties.pitch, properties.roll, properties.yaw, properties.collisionDisabled and "false" or "true", properties.isVisible and "true" or "false")
-		else
-			xml = xml .. string.format('\t<Object Hash="%s" Position_x="%s" Position_y="%s" Position_z="%s" Rotation_x="%s" Rotation_y="%s" Rotation_z="%s" Collision="%s" Visible="%s"/>\n', properties.model, properties.x, properties.y, properties.z, properties.pitch, properties.roll, properties.yaw, properties.collisionDisabled and "false" or "true", properties.isVisible and "true" or "false")
-		end
-	end
-
-	xml = xml .. '</Map>'
-
-	return xml
-end
-
 local function toQuaternion(pitch, roll, yaw)
 	local rot = -vector3(roll, pitch, yaw)
 
@@ -1761,111 +1739,91 @@ function ConvertDatabaseToPlants(database)
     return xml
 end
 
-function ConvertDatabaseToYmap(database)
-	local minX, maxX, minY, maxY, minZ, maxZ
+local function matrixToQuaternion(m)
+	-- m = the 9 rotation values of an InstMat (rows), normalised so that baked scale is ignored
+	local r = {}
+	for row = 0, 2 do
+		local a, b, c = m[row * 4 + 1], m[row * 4 + 2], m[row * 4 + 3]
+		local len = math.sqrt(a * a + b * b + c * c)
+		if len < 0.000001 then
+			len = 1.0
+		end
+		r[row * 3 + 1], r[row * 3 + 2], r[row * 3 + 3] = a / len, b / len, c / len
+	end
 
-	local entitiesXml = '\t<entities>\n'
+	local m1, m2, m3, m4, m5, m6, m7, m8, m9 = table.unpack(r)
+	local trace = m1 + m5 + m9
+	local q = {}
 
-	for entity, properties in pairs(database.spawn) do
-		if properties.type == 3 then
-			local q = toQuaternion(properties.pitch, properties.roll, properties.yaw)
+	if trace > 0 then
+		local s = 0.5 / math.sqrt(trace + 1.0)
+		q.w = 0.25 / s
+		q.x = (m8 - m6) * s
+		q.y = (m3 - m7) * s
+		q.z = (m4 - m2) * s
+	elseif m1 > m5 and m1 > m9 then
+		local s = 2.0 * math.sqrt(1.0 + m1 - m5 - m9)
+		q.w = (m8 - m6) / s
+		q.x = 0.25 * s
+		q.y = (m2 + m4) / s
+		q.z = (m3 + m7) / s
+	elseif m5 > m9 then
+		local s = 2.0 * math.sqrt(1.0 + m5 - m1 - m9)
+		q.w = (m3 - m7) / s
+		q.x = (m2 + m4) / s
+		q.y = 0.25 * s
+		q.z = (m6 + m8) / s
+	else
+		local s = 2.0 * math.sqrt(1.0 + m9 - m1 - m5)
+		q.w = (m4 - m2) / s
+		q.x = (m3 + m7) / s
+		q.y = (m6 + m8) / s
+		q.z = 0.25 * s
+	end
 
-			if not minX or properties.x < minX then
-				minX = properties.x
-			end
-			if not maxX or properties.x > maxX then
-				maxX = properties.x
-			end
-			if not minY or properties.y < minY then
-				minY = properties.y
-			end
-			if not maxY or properties.y > maxY then
-				maxY = properties.y
-			end
-			if not minZ or properties.z < minZ then
-				minZ = properties.z
-			end
-			if not maxZ or properties.z > maxZ then
-				maxZ = properties.z
+	return q
+end
+
+-- Reads the PropInstanceList of a ymap XML (what the Plants export writes) into spooner entries
+local function readPlantInstances(xml, db, first)
+	local i = first
+	local section = xml:match("<PropInstanceList[^>]*>(.-)</PropInstanceList>")
+
+	if not section then
+		return i
+	end
+
+	for archetypeName, instances in section:gmatch("<archetypeName>%s*([^<%s]+)%s*</archetypeName>.-<InstanceList[^>]*>(.-)</InstanceList>") do
+		for instMat in instances:gmatch("<InstMat>(.-)</InstMat>") do
+			local m = {}
+			for number in instMat:gmatch("[-+]?[%d%.]+[eE]?[-+]?%d*") do
+				table.insert(m, tonumber(number))
 			end
 
-			local flags = 1572865
-
-			if properties.isFrozen then
-				flags = flags + 32
+			if #m == 12 then
+				db[tostring(i)] = {
+					name = archetypeName,
+					model = GetHashKey(archetypeName),
+					type = 3,
+					x = m[4] + 0.0,
+					y = m[8] + 0.0,
+					z = m[12] + 0.0,
+					pitch = 0.0,
+					roll = 0.0,
+					yaw = 0.0,
+					quaternion = matrixToQuaternion(m),
+					isFrozen = true
+				}
+				i = i + 1
 			end
-
-			entitiesXml = entitiesXml .. '\t\t<Item type="CEntityDef">\n'
-			entitiesXml = entitiesXml .. '\t\t\t<archetypeName>' .. properties.name .. '</archetypeName>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<flags value="' .. flags .. '"/>\n'
-			entitiesXml = entitiesXml .. string.format('\t\t\t<position x="%f" y="%f" z="%f"/>\n', properties.x, properties.y, properties.z)
-			entitiesXml = entitiesXml .. string.format('\t\t\t<rotation w="%f" x="%f" y="%f" z="%f"/>\n', q.w, q.x, q.y, q.z)
-			entitiesXml = entitiesXml .. '\t\t\t<scaleXY value="1"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<scaleZ value="1"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<parentIndex value="-1"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<lodDist value="80"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<childLodDist value="80"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<lodLevel>LODTYPES_DEPTH_HD</lodLevel>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<numChildren value="0"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<ambientOcclusionMultiplier value="255"/>\n'
-			entitiesXml = entitiesXml .. '\t\t\t<artificialAmbientOcclusion value="255"/>\n'
-			entitiesXml = entitiesXml .. '\t\t</Item>\n'
 		end
 	end
 
-	entitiesXml = entitiesXml .. '\t</entities>\n'
-
-	local xml = '<?xml version="1.0"?>\n<CMapData>\n\t<flags value="2"/>\n\t<contentFlags value="65"/>\n'
-
-	if minX and minY and minZ and maxX and maxY and maxZ then
-		xml = xml .. string.format('\t<streamingExtentsMin x="%f" y="%f" z="%f"/>\n', minX - 400, minY - 400, minZ - 400)
-		xml = xml .. string.format('\t<streamingExtentsMax x="%f" y="%f" z="%f"/>\n', maxX + 400, maxY + 400, maxZ + 400)
-		xml = xml .. string.format('\t<entitiesExtentsMin x="%f" y="%f" z="%f"/>\n', minX, minY, minZ)
-		xml = xml .. string.format('\t<entitiesExtentsMax x="%f" y="%f" z="%f"/>\n', maxX, maxY, maxZ)
-
-		xml = xml .. entitiesXml
-	end
-
-	xml = xml .. '</CMapData>'
-
-	return xml
+	return i
 end
 
-function ConvertDatabaseToPropPlacerJson(database)
-	local props = {}
-
-	for entity, properties in pairs(database.spawn) do
-		props[properties.yaw .. '-' .. properties.x] = {
-			prophash = properties.model,
-			x = properties.x,
-			y = properties.y,
-			z = properties.z,
-			heading = properties.yaw
-		}
-	end
-
-	return json.encode(props)
-end
-
-function BackupDbs()
-	local dbs = {}
-
-	for _, name in ipairs(GetSavedDatabases()) do
-		dbs[name] = LoadDatabaseFromKvs(name)
-	end
-
-	return json.encode(dbs)
-end
-
-function RestoreDbs(content)
-	local dbs = json.decode(content)
-
-	for name, db in pairs(dbs) do
-		SaveDatabaseInKvs(name, db)
-	end
-end
-
-local function loadYmap(xml)
+-- Imports a ymap XML: plant instances (PropInstanceList) and plain entities (CEntityDef)
+local function loadPlantsYmap(xml)
 	local curElem, isEntity
 
 	local db = {}
@@ -1924,6 +1882,8 @@ local function loadYmap(xml)
 
 	parser:parse(xml, {stripWhitespace=true})
 
+	readPlantInstances(xml, db, i)
+
 	LoadDatabase(db, false, false)
 end
 
@@ -1934,30 +1894,12 @@ function ExportDatabase(format)
 
 	if format == 'plants' then
 		return ConvertDatabaseToPlants(db)
-	elseif format == 'spooner-db-json' then
-		return json.encode(db)
-	elseif format == 'map-editor-xml' then
-		return ConvertDatabaseToMapEditorXml(GetPlayerName(), db)
-	elseif format == 'ymap' then
-		return ConvertDatabaseToYmap(db)
-	elseif format == 'propplacer' then
-		return ConvertDatabaseToPropPlacerJson(db)
-	elseif format == 'backup' then
-		return BackupDbs()
 	end
 end
 
 function ImportDatabase(format, content)
-	if format == 'spooner-db-json' then
-		local db = json.decode(content)
-
-		if db then
-			LoadDatabase(db, false, false)
-		end
-	elseif format == 'backup' then
-		RestoreDbs(content)
-	elseif format == 'ymap' then
-		loadYmap(content)
+	if format == 'plants' then
+		loadPlantsYmap(content)
 	end
 end
 
