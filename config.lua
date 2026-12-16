@@ -175,6 +175,8 @@ Config.PlantKindPatterns = {
 	{"^rdr_grass_", "weed"},
 	{"^rdr_flw_", "weed"},
 	{"_rock", "rock"},
+	{"_rubble", "rock"},
+	{"_branch", "debris"},
 }
 
 -- Kind used for archetypes that match no pattern
